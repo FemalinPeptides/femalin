@@ -2,7 +2,8 @@ import { site, nav, footerLinks, footerDisclaimer, heroDisclaimer } from './data
 import { labels, topics, peptides, bySlug } from './data/peptides.mjs';
 import { symptoms, symptomIntro } from './data/symptoms.mjs';
 import * as P from './data/pages.mjs';
-import { esc, rich, linkPeptides, sourcesSection, icon, heroArt } from './lib.mjs';
+import { photos, PHOTO_W, PHOTO_H } from './data/photos.mjs';
+import { esc, rich, linkPeptides, sourcesSection, icon } from './lib.mjs';
 
 /* =========================================================
    Shared components
@@ -75,13 +76,54 @@ const concernCard = (s, i) => `<li><a class="hm-card" href="/symptoms/${s.slug}/
           <span class="hm-card__go">Explore ${icon('arrow', { size: 18 })}</span>
         </a></li>`;
 
+/* ---------- Photographs ---------- */
+
+/** One photograph. It is cropped to fill its frame around the point set in photos.mjs,
+    and drifts a little inside the frame as the page scrolls (`move`). Pictures below the
+    first screen load only when they are about to be seen (`lazy`). */
+function photoImg(key, { cls = '', lazy = true, move = true, arch = false, decor = false } = {}) {
+  const ph = photos[key];
+  return `<img${cls ? ` class="${cls}"` : ''} src="/assets/img/photos/${ph.file}" width="${ph.w || PHOTO_W}" height="${ph.h || PHOTO_H}" alt="${decor ? '' : esc(ph.alt)}"${
+    lazy ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"'
+  } style="--pos:${arch ? ph.arch : ph.pos}"${move ? ' data-parallax' : ''}>`;
+}
+
+/** A photograph laid edge to edge behind whatever else is in its chapter. */
+const media = (key, opts = {}) =>
+  `<div class="hm-media${opts.wrap ? ' ' + opts.wrap : ''}">${photoImg(key, opts)}</div>`;
+
+/** A full-width photograph on its own, optionally with a line of large type over it. */
+function plate(key, { caption = '', short = false } = {}) {
+  return `<figure class="hm-chapter hm-plate${short ? ' hm-plate--short' : ''}${caption ? ' hm-chapter--dark' : ''}" data-tone="photo" data-grow>
+  ${media(key)}
+  ${caption ? `<figcaption class="hm-wrap hm-plate__cap">${caption}</figcaption>` : ''}
+</figure>`;
+}
+
+/** A photograph in an arched window. */
+const archPhoto = (key, { cls = '', decor = false } = {}) =>
+  `<figure class="hm-arch${cls ? ' ' + cls : ''}">${photoImg(key, { arch: true, decor })}</figure>`;
+
+/** People pictures for the closing chapter of pages that come in sets. */
+const CLOSERS = ['morningCup', 'portraitCream', 'friendsWalk', 'conversation', 'portraitPlum', 'friendsFour'];
+
 const DARK_TONES = new Set(['plum', 'sage', 'mauve']);
 
 /** The coloured chapter that opens every inner page: breadcrumb, headline, lead, and
-    optionally something beside the copy (`aside`) or below it in the same chapter (`after`). */
-function pageTop({ tone: t, crumbs, tag = '', heading, lead = '', extra = '', aside = '', after = '', grid = '', inline = false }) {
+    optionally something beside the copy (`aside`) or below it in the same chapter (`after`).
+    `photo` lays a photograph behind the headline; pick one whose subject sits on the right. */
+function pageTop({ tone: t, crumbs, tag = '', heading, lead = '', extra = '', aside = '', after = '', grid = '', inline = false, photo = '' }) {
   const gridCls = ['pg-top__grid', aside ? 'pg-top__grid--aside' : '', grid].filter(Boolean).join(' ');
-  return `<section class="hm-chapter hm-chapter--${t}${DARK_TONES.has(t) ? ' hm-chapter--dark' : ''} pg-top" data-tone="${t}">
+  const cls = [
+    `hm-chapter hm-chapter--${t}`,
+    DARK_TONES.has(t) ? 'hm-chapter--dark' : '',
+    'pg-top',
+    photo ? `pg-top--photo${after ? ' pg-top--more' : ''}` : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return `<section class="${cls}" data-tone="${t}">
+  ${photo ? media(photo, { wrap: 'pg-top__media', lazy: false, decor: true }) : ''}
   <div class="hm-wrap">
     ${breadcrumb(crumbs)}
     <div class="${gridCls}">
@@ -98,22 +140,33 @@ function pageTop({ tone: t, crumbs, tag = '', heading, lead = '', extra = '', as
 </section>`;
 }
 
-/** The mauve closing chapter: a next step and alternatives. `heading` is HTML. */
-function finale({ id, heading, body, ctas }) {
-  return `<section class="hm-chapter hm-chapter--mauve hm-chapter--dark" data-tone="mauve" aria-labelledby="${id}">
-  <div class="hm-wrap hm-finale">
-    <div class="hm-finale__copy">
-      <h2 id="${id}" class="hm-h2 hm-h2--sm">${heading}</h2>
+/** The closing chapter: a next step and alternatives. Normally mauve, beside a photograph
+    in an arched window; `wide` lays the words over a full-width photograph instead.
+    `heading` is HTML. */
+function finale({ id, heading, body, ctas, photo = 'portraitPlum', big = false, wide = false }) {
+  const copy = `<h2 id="${id}" class="hm-h2${big ? '' : ' hm-h2--sm'}">${heading}</h2>
       ${body ? `<p class="hm-lead">${esc(body)}</p>` : ''}
-      ${ctaRow(ctas, { dark: true })}
+      ${ctaRow(ctas, { dark: true })}`;
+  if (wide) {
+    return `<section class="hm-chapter hm-chapter--dark hm-scene hm-scene--close" data-tone="photo" aria-labelledby="${id}">
+  ${media(photo, { wrap: 'hm-scene__media', decor: true })}
+  <div class="hm-wrap hm-scene__body hm-finale__copy">
+      ${copy}
+  </div>
+</section>`;
+  }
+  return `<section class="hm-chapter hm-chapter--mauve hm-chapter--dark" data-tone="mauve" aria-labelledby="${id}">
+  <div class="hm-wrap hm-finale${big ? ' hm-finale--big' : ''}">
+    <div class="hm-finale__copy">
+      ${copy}
     </div>
-    <div class="hm-finale__art" aria-hidden="true">${heroArt()}</div>
+    <div class="hm-finale__art">${archPhoto(photo, { decor: true })}</div>
   </div>
 </section>`;
 }
 
 /** “Where would you like to go next?” — self-links are swapped for Contact Femalin. */
-function universalEnding(currentPath) {
+function universalEnding(currentPath, photo, wide = false) {
   const links = P.universalEnding.links.map((l) =>
     l.href === currentPath ? { label: 'Contact Femalin', href: '/contact/' } : l
   );
@@ -122,6 +175,8 @@ function universalEnding(currentPath) {
     heading: tone(P.universalEnding.heading, 'go next?'),
     body: P.universalEnding.body,
     ctas: links.map((l, i) => ({ ...l, primary: i === 0 })),
+    photo,
+    wide,
   });
 }
 
@@ -157,7 +212,7 @@ ${url ? `<meta property="og:url" content="${esc(url)}">` : ''}
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
-<script>document.documentElement.className='js';</script>
+<script>document.documentElement.className='js';setTimeout(function(){if(!window.FEMALIN_READY)document.documentElement.className+=' reveal-all'},3500);</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
@@ -242,34 +297,65 @@ export function homePage() {
   const concernCards = symptoms.map(concernCard).join('\n        ');
 
   const labelCards = Object.values(labels)
-    .map(
-      (l) =>
-        `<li class="hm-label">${chip(l.key)}<p>${esc(l.definition.split('. ')[0].replace(/\.$/, ''))}.</p></li>`
-    )
+    .map((l) => {
+      const n = peptides.filter((p) => p.labelKey === l.key).length;
+      return `<li class="hm-label">${chip(l.key)}<p>${esc(l.definition.split('. ')[0].replace(/\.$/, ''))}.</p><a class="hm-label__go" href="/peptides/?label=${l.key}">See ${n} ${n === 1 ? 'profile' : 'profiles'}<span class="sr-only"> labelled ${esc(l.name)}</span> ${icon('arrow', { size: 16 })}</a></li>`;
+    })
     .join('\n        ');
 
   const questions = h.questions.items
     .map((q, i) => `<li><span class="hm-q__n" aria-hidden="true">${pad2(i + 1)}</span><p>${esc(q)}</p></li>`)
     .join('\n        ');
 
+  // Hero photographs: the first is in the page, the others are added by main.js.
+  const slides = ['friendsWalk', 'morningCup', 'portraitCream'];
+  const laterSlides = slides.slice(1).map((k) => ({
+    src: `/assets/img/photos/${photos[k].file}`,
+    alt: photos[k].alt,
+    pos: photos[k].pos,
+  }));
+  const dots = slides
+    .map(
+      (k, i) =>
+        `<button type="button" class="hm-stage__dot" data-slide="${i}" aria-label="Show photo ${i + 1} of ${slides.length}"${i ? '' : ' aria-current="true"'}></button>`
+    )
+    .join('');
+
+  // The topics named in the hero copy, as a line of large type that slides with the page.
+  const bandWords = ['Energy', 'Weight', 'Skin', 'Sleep', 'Intimacy'];
+  const bandRow = Array.from({ length: 4 }, () =>
+    bandWords.map((w, i) => `<span${i % 2 ? ' class="hm-band__alt"' : ''}>${w}</span><i></i>`).join('')
+  ).join('');
+
   const body = `
 <section class="hm-hero" aria-labelledby="hero-h">
-  <div class="hm-wrap hm-wrap--wide">
-    <div class="hm-hero__head">
-      <h1 id="hero-h" class="hm-display">${tone(h.hero.heading, 'Start with you.')}</h1>
-      <p class="hm-hero__lead">${esc(h.hero.body)}</p>
+  <div class="hm-stage" data-slides="${esc(JSON.stringify(laterSlides))}">
+    <div class="hm-media hm-stage__media">
+      <div class="hm-stage__slides" data-parallax>${photoImg(slides[0], { cls: 'hm-stage__img is-on', lazy: false, move: false })}</div>
     </div>
+    <div class="hm-wrap hm-wrap--wide hm-stage__body">
+      <div class="hm-stage__copy">
+        <h1 id="hero-h" class="hm-display">${tone(h.hero.heading, 'Start with you.')}</h1>
+        <p class="hm-hero__lead">${esc(h.hero.body)}</p>
+      </div>
+    </div>
+    <div class="hm-stage__ctrl" data-js-only>
+      <button type="button" class="hm-stage__pause" data-slides-toggle aria-label="Pause the photo slideshow">${icon('pause', { size: 16 })}${icon('play', { size: 16 })}</button>
+      ${dots}
+    </div>
+  </div>
+  <div class="hm-wrap hm-wrap--wide">
     <div class="hm-bento">
       <a class="hm-tile hm-tile--lg hm-tile--plum" href="/symptoms/">
-        <img class="hm-tile__img" src="/assets/img/photos/community.webp" width="996" height="1170" alt="" fetchpriority="high">
+        <img class="hm-tile__img" src="/assets/img/photos/community.webp" width="996" height="1170" alt="">
         <span class="hm-tile__title">${tone('Find your symptoms', 'symptoms')}</span>
-        <span class="hm-tile__sub">${symptoms.length} concerns to explore</span>
+        <span class="hm-tile__sub"><span data-count>${symptoms.length}</span> concerns to explore</span>
         ${go}
       </a>
       <a class="hm-tile hm-tile--lg hm-tile--stone" href="/peptides/">
         <img class="hm-tile__img" src="/assets/img/photos/vials.webp" width="1170" height="730" alt="">
         <span class="hm-tile__title">${tone('View the peptide list', 'peptide list')}</span>
-        <span class="hm-tile__sub">${peptides.length} profiles, A–Z</span>
+        <span class="hm-tile__sub"><span data-count>${peptides.length}</span> profiles, A–Z</span>
         ${go}
       </a>
       ${quick}
@@ -277,6 +363,8 @@ export function homePage() {
     <p class="hm-fine">${icon('info', { size: 16 })}<span>${esc(heroDisclaimer)}</span></p>
   </div>
 </section>
+
+<div class="hm-band" aria-hidden="true"><p class="hm-band__row" data-drift>${bandRow}</p></div>
 
 <section class="hm-chapter hm-chapter--plum hm-chapter--dark" data-tone="plum" aria-labelledby="paths-h">
   <div class="hm-wrap hm-head hm-head--center">
@@ -298,6 +386,10 @@ export function homePage() {
   </div>
 </section>
 
+${plate('friendsFour', {
+  caption: `<p class="hm-plate__line">${tone(h.hero.brandLine, 'A woman’s perspective.')}</p>`,
+})}
+
 <section class="hm-chapter hm-chapter--stone" data-tone="stone" aria-labelledby="lookup-h">
   <div class="hm-wrap hm-duo">
     <div class="hm-panel">
@@ -312,7 +404,7 @@ export function homePage() {
       </form>
       <div class="hm-actions"><a class="hm-btn hm-btn--outline" href="${h.paths.b.href}">${esc(h.paths.b.cta)}</a></div>
     </div>
-    <figure class="hm-photo"><img src="/assets/img/photos/boxes.webp" width="1170" height="706" loading="lazy" alt="Femalin Peptides boxes for GHK-Cu, BPC-157 and KPV with a KPV vial, on stone"></figure>
+    <figure class="hm-photo"><img src="/assets/img/photos/boxes.webp" width="1170" height="706" loading="lazy" decoding="async" data-parallax alt="Femalin Peptides boxes for GHK-Cu, BPC-157 and KPV with a KPV vial, on stone"></figure>
   </div>
 </section>
 
@@ -329,33 +421,29 @@ export function homePage() {
   </div>
 </section>
 
-<section class="hm-chapter hm-chapter--plain" aria-labelledby="questions-h">
-  <div class="hm-wrap">
+<section class="hm-chapter hm-chapter--dark hm-scene" data-tone="photo" aria-labelledby="questions-h">
+  ${media('conversation', { wrap: 'hm-scene__media' })}
+  <div class="hm-wrap hm-scene__body">
     <h2 id="questions-h" class="hm-h2">${tone(h.questions.heading, 'women ask')}</h2>
-    <div class="hm-ask">
-      <figure class="hm-photo hm-photo--tall"><img src="/assets/img/photos/kit.webp" width="1400" height="1050" loading="lazy" alt="Femalin vials in a pink and white storage case beside a green plant"></figure>
-      <ul class="hm-questions">
+    <ul class="hm-questions hm-questions--glass">
         ${questions}
-      </ul>
-    </div>
+    </ul>
     <p class="hm-lead hm-ask__closing">${esc(h.questions.closing)}</p>
   </div>
 </section>
 
-<section class="hm-chapter hm-chapter--mauve hm-chapter--dark" data-tone="mauve" aria-labelledby="bottom-h">
-  <div class="hm-wrap hm-finale">
-    <div class="hm-finale__copy">
-      <h2 id="bottom-h" class="hm-h2">${tone(h.bottom.heading, 'starts with a question.')}</h2>
-      <p class="hm-lead">${esc(h.bottom.body)}</p>
-      <div class="hm-actions">
-        <a class="hm-btn hm-btn--light" href="/symptoms/">Explore symptoms</a>
-        <a class="hm-btn hm-btn--glass" href="/peptides/">Browse all peptides</a>
-        <a class="hm-btn hm-btn--glass" href="/contact/">Contact Femalin</a>
-      </div>
-    </div>
-    <div class="hm-finale__art" aria-hidden="true">${heroArt()}</div>
-  </div>
-</section>
+${finale({
+  id: 'bottom-h',
+  heading: tone(h.bottom.heading, 'starts with a question.'),
+  body: h.bottom.body,
+  big: true,
+  photo: 'portraitPlum',
+  ctas: [
+    { label: 'Explore symptoms', href: '/symptoms/', primary: true },
+    { label: 'Browse all peptides', href: '/peptides/' },
+    { label: 'Contact Femalin', href: '/contact/' },
+  ],
+})}
 ${sourcesSection(ctx)}`;
   return page('/', P.home.title, P.home.description, body, { promo: h.hero.brandLine });
 }
@@ -367,6 +455,7 @@ export function symptomsIndexPage() {
 ${pageTop({
   tone: 'plum',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'Symptoms' }],
+  photo: 'portraitPlum',
   heading: tone(symptomIntro.heading, 'find your peptides.'),
   lead: `<p class="hm-lead">${esc(symptomIntro.body)}</p>`,
   extra: `<p class="pg-note">${icon('info', { size: 18 })}<span>${esc(symptomIntro.note)}</span></p>`,
@@ -385,11 +474,12 @@ ${finale({
     { label: 'View all peptides', href: '/peptides/', primary: true },
     { label: 'Contact Femalin', href: '/contact/' },
   ],
+  photo: 'friendsFour',
 })}`;
   return page('/symptoms/', P.symptomsIndexMeta.title, P.symptomsIndexMeta.description, body);
 }
 
-export function symptomPage(s) {
+export function symptomPage(s, i = 0) {
   const ctx = newCtx();
   const reading = linkPeptides(s.reading, ctx);
   const profiles = reading.slugs
@@ -434,7 +524,9 @@ ${finale({
   id: 'sym-end-h',
   heading: tone(symptomEnding.heading, 'at your own pace.'),
   body: symptomEnding.body,
-  ctas: symptomEnding.links.map((l, i) => ({ ...l, primary: i === 0 })),
+  ctas: symptomEnding.links.map((l, n) => ({ ...l, primary: n === 0 })),
+  photo: CLOSERS[i % CLOSERS.length],
+  wide: true,
 })}
 ${sourcesSection(ctx)}`;
   return page(
@@ -482,7 +574,7 @@ ${pageTop({
   heading: tone(d.heading, 'peptides'),
   inline: true,
   lead: `<p class="hm-lead">${esc(d.lead)}</p>`,
-  aside: `<figure class="hm-photo"><img src="/assets/img/photos/boxes.webp" width="1170" height="706" alt="Femalin Peptides boxes for GHK-Cu, BPC-157 and KPV with a KPV vial, on stone"></figure>`,
+  photo: 'vialsBoxes',
   after: `<div class="hm-wrap pg-top__more">
     <div class="directory-tools">
       <form class="search" role="search" onsubmit="return false">
@@ -555,6 +647,7 @@ ${finale({
     { label: 'Find your symptoms', href: '/symptoms/', primary: true },
     { label: 'Understand evidence and safety', href: '/evidence-safety/' },
   ],
+  photo: 'kit',
 })}`;
   return page('/peptides/', d.title, d.description, body);
 }
@@ -649,8 +742,9 @@ ${
         heading: tone(P.experimentalEnding.heading, 'without choosing a treatment.'),
         body: P.experimentalEnding.body,
         ctas: endingLinks,
+        photo: 'glassMark',
       })
-    : universalEnding(`/peptides/${p.slug}/`)
+    : universalEnding(`/peptides/${p.slug}/`, 'glassMark')
 }
 ${sourcesSection(ctx, p.official ? [p.official.source] : [])}`;
   return page(
@@ -689,6 +783,8 @@ ${pageTop({
   </div>
 </section>
 
+${plate('conversation', { short: true })}
+
 <section class="hm-chapter hm-chapter--stone" data-tone="stone" aria-labelledby="clin-h">
   <div class="hm-wrap">
     <h2 id="clin-h" class="hm-h2 hm-h2--sm">${tone(e.questionsHeading, 'your clinician')}</h2>
@@ -698,7 +794,7 @@ ${pageTop({
   </div>
 </section>
 
-${finale({ id: 'ev-end-h', heading: tone(e.bottom.heading, 'beside the question.'), body: e.bottom.body, ctas: e.bottom.ctas })}
+${finale({ id: 'ev-end-h', heading: tone(e.bottom.heading, 'beside the question.'), body: e.bottom.body, ctas: e.bottom.ctas, photo: 'portraitCream' })}
 ${sourcesSection(ctx)}`;
   return page('/evidence-safety/', e.title, e.description, body);
 }
@@ -714,8 +810,9 @@ ${pageTop({
   heading: tone(a.heading, 'at the centre of the conversation.'),
   lead: a.body.map((t) => `<p class="hm-lead">${esc(t)}</p>`).join('\n        '),
   extra: ctaRow(a.ctas),
-  aside: `<figure class="hm-photo pg-photo--portrait"><img src="/assets/img/photos/community.webp" width="996" height="1170" alt="Women chatting and laughing at a Femalin Peptides community event"></figure>`,
-})}`;
+  aside: `<figure class="hm-arch hm-arch--lg"><img src="/assets/img/photos/community.webp" width="996" height="1170" alt="Women chatting and laughing at a Femalin Peptides community event" style="--pos:50% 30%" data-parallax></figure>`,
+})}
+${plate('giftBox')}`;
   return page('/about/', a.title, a.description, body);
 }
 
@@ -725,6 +822,7 @@ export function howToPage() {
 ${pageTop({
   tone: 'lilac',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'How to explore' }],
+  photo: 'glassMark',
   heading: tone(h.heading, 'wherever you begin.'),
   after: `<div class="hm-wrap pg-top__more pg-flow">
     <ol class="pg-steps">
@@ -734,7 +832,8 @@ ${pageTop({
     </ol>
     ${ctaRow([...h.ctas, { label: 'Contact Femalin', href: '/contact/' }])}
   </div>`,
-})}`;
+})}
+${plate('friendsWalk', { short: true })}`;
   return page('/how-to-explore/', h.title, h.description, body);
 }
 
@@ -785,7 +884,8 @@ ${pageTop({
         </form>
       </div>
       ${ctaRow(c.ctas.map((l) => ({ ...l, primary: false })))}`,
-})}`;
+})}
+${plate('boxEucalyptus', { short: true })}`;
   return page('/contact/', c.title, c.description, body);
 }
 
@@ -816,6 +916,7 @@ ${pageTop({
         ${ctaRow(f.ctas)}
       </div>`,
 })}
+${plate('portraitCream', { short: true })}
 ${sourcesSection(ctx)}`;
   return page('/faqs/', f.title, f.description, body);
 }
@@ -828,6 +929,7 @@ export function learnIndexPage() {
 ${pageTop({
   tone: 'lilac',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'Learning centre' }],
+  photo: 'glassMark',
   heading: tone(l.heading, 'begin here.'),
   lead: `<p class="hm-lead">${esc(l.lead)}</p>`,
   after: `<div class="hm-wrap pg-top__more pg-flow">
@@ -845,17 +947,19 @@ ${pageTop({
     </ul>
     ${ctaRow(l.ctas)}
   </div>`,
-})}`;
+})}
+${plate('morningCup', { short: true })}`;
   return page('/learn/', l.title, l.description, body);
 }
 
-export function articlePage(a) {
+export function articlePage(a, i = 0) {
   const ctx = newCtx();
   const body = `
 ${pageTop({
   tone: 'lilac',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'Learning centre', href: '/learn/' }, { label: a.short }],
   tag: `<p class="pg-tag">${esc(a.short)}</p>`,
+  photo: 'glassMark',
   heading: autoTone(a.heading),
 })}
 <section class="hm-chapter hm-chapter--plain">
@@ -873,7 +977,7 @@ ${pageTop({
     </nav>
   </div>
 </section>
-${universalEnding(`/learn/${a.slug}/`)}
+${universalEnding(`/learn/${a.slug}/`, CLOSERS[(i + 3) % CLOSERS.length], true)}
 ${sourcesSection(ctx)}`;
   return page(`/learn/${a.slug}/`, a.title, a.description, body);
 }

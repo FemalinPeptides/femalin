@@ -44,6 +44,7 @@
     var shown = 0;
     cards.forEach(function (c) {
       var ok = matches(c);
+      if (ok) c.style.setProperty('--i', shown);
       c.hidden = !ok;
       if (ok) shown++;
     });

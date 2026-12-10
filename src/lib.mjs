@@ -116,6 +116,8 @@ const ICONS = {
   external: '<path d="M14 4h6v6"/><path d="M20 4 10.500 13.500"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   check: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',
   doc: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/>',
+  pause: '<path d="M8.5 5.5v13M15.5 5.5v13"/>',
+  play: '<path d="M8 5.5v13l10.5-6.500z" fill="currentColor"/>',
 };
 
 export function icon(name, { size = 24, cls = '' } = {}) {
@@ -123,75 +125,3 @@ export function icon(name, { size = 24, cls = '' } = {}) {
   if (!body) throw new Error(`Unknown icon: ${name}`);
   return `<svg class="icon ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
 }
-
-/* ---------- Decorative botanical artwork (deterministic) ----------
-   A sprig of lilac florets on a stone arch, echoing the dried-flower and travertine
-   art direction. Colours come from CSS variables so the palette stays in one place. */
-function bez(p0, p1, p2, p3, t) {
-  const u = 1 - t;
-  return [
-    u ** 3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t ** 3 * p3[0],
-    u ** 3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t ** 3 * p3[1],
-  ];
-}
-const rnd = (n, seed = 5) => {
-  const x = Math.sin(n * 12.9898 + seed * 78.233) * 43758.5453;
-  return x - Math.floor(x);
-};
-
-function floret(x, y, r, i) {
-  const fills = ['var(--lilac)', 'var(--mauve)', 'var(--lilac)', 'var(--lilac-deep)'];
-  return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${fills[i % fills.length]}" opacity="${(0.72 + rnd(i + 9) * 0.28).toFixed(2)}"/>`;
-}
-
-export function heroArt() {
-  const stem = [[150, 560], [120, 400], [250, 330], [360, 120]];
-  let branches = '';
-  let florets = '';
-  let k = 0;
-  for (let i = 0; i <= 13; i++) {
-    const t = 0.1 + (i / 13) * 0.88;
-    const [x, y] = bez(...stem, t);
-    const side = i % 2 ? 1 : -1;
-    const len = 46 + rnd(i + 1) * 58 - t * 28;
-    const phi = (24 + rnd(i + 3) * 32) * (Math.PI / 180);
-    const ex = x + side * Math.sin(phi) * len;
-    const ey = y - Math.cos(phi) * len;
-    const mx = (x + ex) / 2 + side * 8;
-    const my = (y + ey) / 2 - 6;
-    branches += `<path d="M${x.toFixed(1)} ${y.toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="var(--sage)" stroke-width="2" stroke-linecap="round" opacity=".75"/>`;
-    const n = 4 + Math.round(rnd(i + 20) * 4);
-    for (let j = 0; j < n; j++) {
-      const a = rnd(i * 10 + j + 50) * Math.PI * 2;
-      const d = rnd(i * 10 + j + 90) * 17;
-      florets += floret(ex + Math.cos(a) * d, ey + Math.sin(a) * d, 4 + rnd(i * 10 + j) * 5, k++);
-    }
-  }
-  const [tx, ty] = bez(...stem, 1);
-  for (let j = 0; j < 9; j++) {
-    const a = rnd(j + 300) * Math.PI * 2;
-    const d = rnd(j + 400) * 20;
-    florets += floret(tx + Math.cos(a) * d, ty + Math.sin(a) * d, 4 + rnd(j + 500) * 5, k++);
-  }
-  return `<svg class="hero-art" viewBox="0 0 560 640" role="presentation" aria-hidden="true" focusable="false">
-  <defs>
-    <linearGradient id="archGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--lilac-soft)"/><stop offset="1" stop-color="var(--stone)"/></linearGradient>
-    <linearGradient id="beam" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-    <clipPath id="archClip"><path d="M60 600V270A220 220 0 0 1 500 270V600Z"/></clipPath>
-  </defs>
-  <path d="M60 600V270A220 220 0 0 1 500 270V600Z" fill="url(#archGrad)"/>
-  <g clip-path="url(#archClip)">
-    <polygon points="330,0 470,0 250,640 110,640" fill="url(#beam)" opacity=".7"/>
-    <polygon points="440,0 520,0 300,640 230,640" fill="url(#beam)" opacity=".4"/>
-  </g>
-  <path d="M82 600V272A198 198 0 0 1 478 272V600" fill="none" stroke="var(--lilac)" stroke-width="1.5" stroke-dasharray="1 8" stroke-linecap="round"/>
-  <path d="M${stem[0]} C${stem[1]} ${stem[2]} ${stem[3]}" fill="none" stroke="var(--sage)" stroke-width="2.6" stroke-linecap="round"/>
-  ${branches}${florets}
-  <rect x="24" y="572" width="512" height="68" rx="12" fill="var(--stone-deep)"/>
-  <rect x="24" y="572" width="512" height="14" rx="7" fill="var(--stone)"/>
-  <rect x="318" y="526" width="190" height="52" rx="10" fill="var(--stone)"/>
-  <rect x="318" y="526" width="190" height="10" rx="5" fill="#fff" opacity=".6"/>
-</svg>`;
-}
-
-export { peptides };
