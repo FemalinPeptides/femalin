@@ -10,9 +10,16 @@ export const site = {
   // When set, canonical tags, Open Graph URLs and sitemap.xml are generated.
   siteUrl: '',
 
-  // CONTACT FORM — the form posts JSON to this URL (Formspree, Getform, Netlify
-  // function, your own API, etc.). While empty, the form shows the error state
-  // and never a false "sent" message, as the content brief requires.
+  // CONTACT FORM — handled by Netlify Forms. On every deploy Netlify finds the form
+  // in the built contact page and collects its messages under "Forms" in the Netlify
+  // dashboard; this is the form's name there. One-time setup in Netlify: enable form
+  // detection, then add an email notification if messages should reach an inbox.
+  // The "sent" message appears only after Netlify confirms it received the message.
+  netlifyForm: 'contact',
+
+  // Alternative to Netlify Forms: post JSON to this URL instead (Formspree, Getform,
+  // your own API, etc.). Used only when `netlifyForm` is empty. With both empty, the
+  // form shows the error state and never a false "sent" message.
   formEndpoint: '',
 
   // PRIVACY NOTICE — the contact form consent text must link to a completed notice.

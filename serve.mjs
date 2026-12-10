@@ -9,6 +9,8 @@ const port = Number(process.argv[2] || process.env.PORT || 4173);
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.txt': 'text/plain', '.xml': 'application/xml' };
 
 http.createServer((req, res) => {
+  // Read-only preview: form posts are refused, so the contact form can never look "sent" here.
+  if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   let file = path.join(dist, p);
   if (!file.startsWith(dist)) { res.writeHead(403); return res.end(); }

@@ -36,6 +36,8 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+/* Anything marked hidden stays hidden, whatever layout its class gives it. */
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 5.5rem; }
 body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 1.0625rem; line-height: 1.65; -webkit-font-smoothing: antialiased; }
 img, svg { max-width: 100%; display: block; }

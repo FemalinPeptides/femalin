@@ -200,7 +200,7 @@ ${body}
 </footer>
 <script src="/assets/js/main.js" defer></script>
 ${path === '/peptides/' ? '<script src="/assets/js/peptides.js" defer></script>' : ''}
-${path === '/contact/' ? `<script>window.FEMALIN_CONFIG=${JSON.stringify({ formEndpoint: site.formEndpoint })};</script><script src="/assets/js/contact.js" defer></script>` : ''}
+${path === '/contact/' ? `<script>window.FEMALIN_CONFIG=${JSON.stringify({ netlifyForm: site.netlifyForm, formEndpoint: site.formEndpoint })};</script><script src="/assets/js/contact.js" defer></script>` : ''}
 </body>
 </html>`;
 }
@@ -745,6 +745,13 @@ export function contactPage() {
   const consent = site.privacyUrl
     ? c.consent.replace('privacy notice', `<a href="${esc(site.privacyUrl)}">privacy notice</a>`)
     : esc(c.consent);
+  // Netlify Forms reads these attributes at deploy time; `website` is the hidden
+  // trap field, so Netlify also drops anything a bot sends with it filled in.
+  const formTarget = site.netlifyForm
+    ? ` name="${esc(site.netlifyForm)}" data-netlify="true" netlify-honeypot="website"`
+    : site.formEndpoint
+      ? ` action="${esc(site.formEndpoint)}"`
+      : '';
   const body = `
 ${pageTop({
   tone: 'lilac',
@@ -760,7 +767,7 @@ ${pageTop({
             <div><p>${esc(c.success)}</p>${ctaRow(c.ctas)}</div>
           </div>
         </div>
-        <form class="pg-panel form" id="contact-form" method="post"${site.formEndpoint ? ` action="${esc(site.formEndpoint)}"` : ''} novalidate>
+        <form class="pg-panel form" id="contact-form" method="post"${formTarget}>
           <div class="field"><label for="f-name">Name</label><input id="f-name" name="name" type="text" autocomplete="name" required></div>
           <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>
           <div class="field"><label for="f-country">Country or region</label><input id="f-country" name="country" type="text" autocomplete="country-name"></div>

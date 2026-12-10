@@ -20,7 +20,8 @@ Upload the contents of `dist/` to any static host at the **site root** (Netlify,
 
 | Setting | What it does |
 |---|---|
-| `formEndpoint` | URL the contact form posts JSON to (Formspree, Getform, a serverless function…). **While empty, the form shows the error message and never a false “sent” message**, as the brief requires. |
+| `netlifyForm` | Name of the contact form in Netlify Forms (`contact`). Netlify finds the form in the built contact page on each deploy and keeps the messages under **Forms** in the Netlify dashboard. One-time setup in Netlify: **Forms → Enable form detection**, redeploy, then **Forms → Submission notifications → Add notification** to have messages emailed. **The “sent” message appears only after Netlify confirms receipt**; otherwise the form shows the error message and keeps the visitor's text, as the brief requires. |
+| `formEndpoint` | Alternative to Netlify Forms, used only when `netlifyForm` is empty: a URL the form posts JSON to (Formspree, Getform, a serverless function…). With both empty the form always shows the error message. |
 | `privacyUrl` | Link for the consent checkbox. The consent text mentions a privacy notice; publish one before launch. |
 | `review` | `{ date, reviewer }` — fill in only after a qualified reviewer has actually reviewed the content. Until then pages say "Content prepared November 5, 2026." |
 | `siteUrl` | Your live domain. Enables canonical tags, Open Graph URLs and `sitemap.xml`. |
