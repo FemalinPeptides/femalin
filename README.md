@@ -58,3 +58,4 @@ Edit the copy in `src/data`, run `npm run build`. Citations written as `[4–9]`
 - No product, price, cart or consultation calls to action are included, matching the education-only launch model.
 - Logo: `src/assets/img/logo.png` is the supplied logo, background removed only; the artwork is unchanged. Favicons are cut from its "F" mark.
 - Wordmark: `src/assets/img/wordmark.png` is the "femalin" lettering cropped from that logo, unchanged. The header and the large footer mark use it.
+- One house style on every page: a single sans typeface (Figtree), two-tone headlines, full-width rounded colour "chapters" with the header recolouring to match, pill buttons and flat rounded tiles. In the CSS and templates, `hm-` classes are the shared pieces first built for the homepage and `pg-` classes are inner-page pieces. Each section has its own opening colour: symptoms plum, peptides and About stone, evidence sage, guides/FAQs/contact lilac.

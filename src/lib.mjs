@@ -78,10 +78,12 @@ export function sourcesSection(ctx, extra = []) {
     })
     .join('');
   return `<section class="sources" aria-labelledby="sources-h">
-  <div class="wrap wrap--narrow">
-    <h2 id="sources-h" class="h-small">Sources</h2>
-    <ol class="sources__list">${items}</ol>
-    <p class="sources__foot">Sources accessed November 5, 2026. Links open in a new tab; this site stays open behind them.</p>
+  <div class="hm-wrap">
+    <div class="sources__inner">
+      <h2 id="sources-h" class="h-small">Sources</h2>
+      <ol class="sources__list">${items}</ol>
+      <p class="sources__foot">Sources accessed November 5, 2026. Links open in a new tab; this site stays open behind them.</p>
+    </div>
   </div>
 </section>`;
 }
@@ -190,16 +192,6 @@ export function heroArt() {
   <rect x="318" y="526" width="190" height="52" rx="10" fill="var(--stone)"/>
   <rect x="318" y="526" width="190" height="10" rx="5" fill="#fff" opacity=".6"/>
 </svg>`;
-}
-
-/** Slim sprig divider used above section endings. */
-export function chainDivider() {
-  const dots = Array.from({ length: 7 }, (_, i) => {
-    const x = 24 + i * 28.7;
-    const up = i % 2 ? -7 : 7;
-    return `<line x1="${x}" y1="18" x2="${x}" y2="${18 + up}" stroke="var(--sage)" stroke-width="1.6" stroke-linecap="round"/><circle cx="${x}" cy="${18 + up * 1.5}" r="${i % 3 === 0 ? 5 : 4}" fill="${i % 2 ? 'var(--mauve)' : 'var(--lilac)'}"/>`;
-  }).join('');
-  return `<svg class="chain-divider" width="220" height="36" viewBox="0 0 220 36" aria-hidden="true" focusable="false"><path d="M10 18h200" stroke="var(--sage)" stroke-width="1.6" stroke-linecap="round"/>${dots}</svg>`;
 }
 
 export { peptides };

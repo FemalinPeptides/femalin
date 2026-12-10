@@ -2,7 +2,7 @@ import { site, nav, footerLinks, footerDisclaimer, heroDisclaimer } from './data
 import { labels, topics, peptides, bySlug } from './data/peptides.mjs';
 import { symptoms, symptomIntro } from './data/symptoms.mjs';
 import * as P from './data/pages.mjs';
-import { esc, rich, linkPeptides, sourcesSection, icon, heroArt, chainDivider } from './lib.mjs';
+import { esc, rich, linkPeptides, sourcesSection, icon, heroArt } from './lib.mjs';
 
 /* =========================================================
    Shared components
@@ -11,13 +11,16 @@ import { esc, rich, linkPeptides, sourcesSection, icon, heroArt, chainDivider } 
 const newCtx = () => ({ cites: new Set() });
 const { symptomEnding } = P;
 
-export function btn({ label, href, primary = false, light = false, arrow = true }) {
-  const cls = ['btn', primary ? 'btn--primary' : 'btn--secondary', light ? 'btn--light' : ''].join(' ').trim();
-  return `<a class="${cls}" href="${esc(href)}"><span>${esc(label)}</span>${arrow ? icon('arrow', { size: 20, cls: 'btn__arrow' }) : ''}</a>`;
+/** Pill button. `dark` is for buttons that sit on a dark chapter. */
+export function btn({ label, href, primary = false, dark = false }) {
+  const kind = dark ? (primary ? 'light' : 'glass') : primary ? 'mauve' : 'outline';
+  return `<a class="hm-btn hm-btn--${kind}" href="${esc(href)}">${esc(label)}</a>`;
 }
 
 const ctaRow = (items, opts = {}) =>
-  `<div class="cta-row${opts.center ? ' cta-row--center' : ''}">${items.map((i) => btn({ ...i, light: opts.light })).join('')}</div>`;
+  `<div class="hm-actions${opts.center ? ' hm-actions--center' : ''}">${items
+    .map((i) => btn({ ...i, dark: opts.dark }))
+    .join('')}</div>`;
 
 export function chip(labelKey, text) {
   const l = labels[labelKey];
@@ -37,30 +40,89 @@ function breadcrumb(trail) {
     .join('')}</ol></nav>`;
 }
 
+/** Wrap one phrase of a heading in the accent colour (two-tone headlines). */
+function tone(text, accent) {
+  const t = esc(text);
+  const a = esc(accent);
+  const i = a ? t.lastIndexOf(a) : -1;
+  if (i < 0) return t;
+  return `${t.slice(0, i)}<span class="hm-accent">${a}</span>${t.slice(i + a.length)}`;
+}
+
+/** Two-tone a heading that has no hand-picked accent: the second half takes the accent
+    colour, split after a comma where there is one and never straight after a joining word. */
+const JOINERS = new Set(
+  'a an the of for with to in and about at on behind before around between beyond from'.split(' ')
+);
+function autoTone(text) {
+  const comma = text.indexOf(', ');
+  if (comma > 0) return tone(text, text.slice(comma + 2));
+  const words = text.split(' ');
+  if (words.length < 3) return esc(text);
+  let cut = Math.round(words.length / 2);
+  while (cut > 1 && JOINERS.has(words[cut - 1].toLowerCase())) cut--;
+  return tone(text, words.slice(cut).join(' '));
+}
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+/** One concern as a card: used in the home page rail and the symptoms grid. */
+const concernCard = (s, i) => `<li><a class="hm-card" href="/symptoms/${s.slug}/">
+          <span class="hm-card__tag" aria-hidden="true">${pad2(i + 1)} / ${pad2(symptoms.length)}</span>
+          <span class="hm-card__art">${icon(s.icon, { size: 96 })}</span>
+          <span class="hm-card__name">${esc(s.concern)}</span>
+          <span class="hm-card__text">${esc(s.card)}</span>
+          <span class="hm-card__go">Explore ${icon('arrow', { size: 18 })}</span>
+        </a></li>`;
+
+const DARK_TONES = new Set(['plum', 'sage', 'mauve']);
+
+/** The coloured chapter that opens every inner page: breadcrumb, headline, lead, and
+    optionally something beside the copy (`aside`) or below it in the same chapter (`after`). */
+function pageTop({ tone: t, crumbs, tag = '', heading, lead = '', extra = '', aside = '', after = '', grid = '', inline = false }) {
+  const gridCls = ['pg-top__grid', aside ? 'pg-top__grid--aside' : '', grid].filter(Boolean).join(' ');
+  return `<section class="hm-chapter hm-chapter--${t}${DARK_TONES.has(t) ? ' hm-chapter--dark' : ''} pg-top" data-tone="${t}">
+  <div class="hm-wrap">
+    ${breadcrumb(crumbs)}
+    <div class="${gridCls}">
+      <div class="pg-top__copy">
+        ${tag}
+        <h1 class="pg-h1${inline ? ' pg-h1--inline' : ''}">${heading}</h1>
+        ${lead}
+        ${extra}
+      </div>
+      ${aside}
+    </div>
+  </div>
+  ${after}
+</section>`;
+}
+
+/** The mauve closing chapter: a next step and alternatives. `heading` is HTML. */
+function finale({ id, heading, body, ctas }) {
+  return `<section class="hm-chapter hm-chapter--mauve hm-chapter--dark" data-tone="mauve" aria-labelledby="${id}">
+  <div class="hm-wrap hm-finale">
+    <div class="hm-finale__copy">
+      <h2 id="${id}" class="hm-h2 hm-h2--sm">${heading}</h2>
+      ${body ? `<p class="hm-lead">${esc(body)}</p>` : ''}
+      ${ctaRow(ctas, { dark: true })}
+    </div>
+    <div class="hm-finale__art" aria-hidden="true">${heroArt()}</div>
+  </div>
+</section>`;
+}
+
 /** “Where would you like to go next?” — self-links are swapped for Contact Femalin. */
 function universalEnding(currentPath) {
   const links = P.universalEnding.links.map((l) =>
     l.href === currentPath ? { label: 'Contact Femalin', href: '/contact/' } : l
   );
-  return `<section class="band band--wash ending" aria-labelledby="next-h">
-  <div class="wrap wrap--narrow center">
-    ${chainDivider()}
-    <h2 id="next-h" class="h-section">${esc(P.universalEnding.heading)}</h2>
-    <p class="lead">${esc(P.universalEnding.body)}</p>
-    ${ctaRow(links.map((l, i) => ({ ...l, primary: i === 0 })), { center: true })}
-  </div>
-</section>`;
-}
-
-function ctaBand({ id, heading, body, ctas, deep = false }) {
-  return `<section class="band ${deep ? 'band--deep' : 'band--wash'} ending" aria-labelledby="${id}">
-  <div class="wrap wrap--narrow center">
-    ${deep ? '' : chainDivider()}
-    <h2 id="${id}" class="h-section">${esc(heading)}</h2>
-    ${body ? `<p class="lead">${esc(body)}</p>` : ''}
-    ${ctaRow(ctas, { center: true, light: deep })}
-  </div>
-</section>`;
+  return finale({
+    id: 'next-h',
+    heading: tone(P.universalEnding.heading, 'go next?'),
+    body: P.universalEnding.body,
+    ctas: links.map((l, i) => ({ ...l, primary: i === 0 })),
+  });
 }
 
 /* =========================================================
@@ -93,14 +155,13 @@ ${url ? `<meta property="og:url" content="${esc(url)}">` : ''}
 <meta name="theme-color" content="#87537F">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
-<link rel="preload" href="/assets/fonts/fraunces-latin-soft-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
 <script>document.documentElement.className='js';</script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
-${promo ? `<div class="promo"><p class="promo__text">${esc(promo)}</p><a class="promo__cta" href="/symptoms/">Find your symptoms <span aria-hidden="true">→</span></a></div>` : ''}
+${promo ? `<aside class="promo" aria-label="Femalin Peptides"><p class="promo__text">${esc(promo)}</p><a class="promo__cta" href="/symptoms/">Find your symptoms <span aria-hidden="true">→</span></a></aside>` : ''}
 <header class="site-header">
   <div class="site-header__inner">
     <a class="brand" href="/" aria-label="Femalin Peptides — home"><img class="brand__logo" src="/assets/img/wordmark.png" width="656" height="194" alt="Femalin Peptides"></a>
@@ -114,7 +175,7 @@ ${promo ? `<div class="promo"><p class="promo__text">${esc(promo)}</p><a class="
     </div>
     <div class="site-nav" id="site-nav">
       <nav aria-label="Primary"><ul>${navItems}</ul></nav>
-      <a class="btn btn--primary btn--small" href="/contact/"><span>Contact Femalin</span></a>
+      <a class="header-cta" href="/contact/">Contact Femalin</a>
     </div>
   </div>
 </header>
@@ -158,17 +219,6 @@ const reviewLine = () =>
    Pages
    ========================================================= */
 
-/** Wrap one phrase of a heading in the accent colour (two-tone headlines). */
-function tone(text, accent) {
-  const t = esc(text);
-  const a = esc(accent);
-  const i = a ? t.lastIndexOf(a) : -1;
-  if (i < 0) return t;
-  return `${t.slice(0, i)}<span class="hm-accent">${a}</span>${t.slice(i + a.length)}`;
-}
-
-const pad2 = (n) => String(n).padStart(2, '0');
-
 export function homePage() {
   const ctx = newCtx();
   const h = P.home;
@@ -189,17 +239,7 @@ export function homePage() {
     )
     .join('\n      ');
 
-  const concernCards = symptoms
-    .map(
-      (s, i) => `<li><a class="hm-card" href="/symptoms/${s.slug}/">
-          <span class="hm-card__tag" aria-hidden="true">${pad2(i + 1)} / ${pad2(symptoms.length)}</span>
-          <span class="hm-card__art">${icon(s.icon, { size: 96 })}</span>
-          <span class="hm-card__name">${esc(s.concern)}</span>
-          <span class="hm-card__text">${esc(s.card)}</span>
-          <span class="hm-card__go">Explore ${icon('arrow', { size: 18 })}</span>
-        </a></li>`
-    )
-    .join('\n        ');
+  const concernCards = symptoms.map(concernCard).join('\n        ');
 
   const labelCards = Object.values(labels)
     .map(
@@ -324,34 +364,22 @@ ${sourcesSection(ctx)}`;
 
 export function symptomsIndexPage() {
   const body = `
-<section class="page-head">
-  <div class="wrap wrap--narrow">
-    ${breadcrumb([{ label: 'Home', href: '/' }, { label: 'Symptoms' }])}
-    <h1 class="h-page">${esc(symptomIntro.heading)}</h1>
-    <p class="lead">${esc(symptomIntro.body)}</p>
-    <p class="callout">${icon('info', { size: 22 })}<span>${esc(symptomIntro.note)}</span></p>
-  </div>
-</section>
-<section class="section section--tight" aria-label="Choose your concern">
-  <div class="wrap">
+${pageTop({
+  tone: 'plum',
+  crumbs: [{ label: 'Home', href: '/' }, { label: 'Symptoms' }],
+  heading: tone(symptomIntro.heading, 'find your peptides.'),
+  lead: `<p class="hm-lead">${esc(symptomIntro.body)}</p>`,
+  extra: `<p class="pg-note">${icon('info', { size: 18 })}<span>${esc(symptomIntro.note)}</span></p>`,
+  after: `<div class="hm-wrap pg-top__more">
     <h2 class="sr-only">Choose your concern</h2>
-    <ul class="tile-grid">
-      ${symptoms
-        .map(
-          (s) => `<li><a class="tile" href="/symptoms/${s.slug}/">
-        <span class="tile__icon">${icon(s.icon, { size: 30 })}</span>
-        <span class="tile__title">${esc(s.concern)}</span>
-        <span class="tile__text">${esc(s.card)}</span>
-        <span class="tile__go">Explore ${icon('arrow', { size: 18 })}</span>
-      </a></li>`
-        )
-        .join('')}
+    <ul class="pg-concerns">
+        ${symptoms.map(concernCard).join('\n        ')}
     </ul>
-  </div>
-</section>
-${ctaBand({
+  </div>`,
+})}
+${finale({
   id: 'sym-bottom-h',
-  heading: 'Your concern is not listed?',
+  heading: tone('Your concern is not listed?', 'not listed?'),
   body: symptomIntro.bottom.replace(/^Your concern is not listed\?\s*/, ''),
   ctas: [
     { label: 'View all peptides', href: '/peptides/', primary: true },
@@ -364,43 +392,50 @@ ${ctaBand({
 export function symptomPage(s) {
   const ctx = newCtx();
   const reading = linkPeptides(s.reading, ctx);
-  const profileChips = reading.slugs
+  const profiles = reading.slugs
     .map((slug) => {
       const p = bySlug[slug];
       return `<li><a class="mini-profile" href="/peptides/${p.slug}/"><strong>${esc(p.aka || p.name)}</strong>${chip(p.labelKey, p.labelText)}</a></li>`;
     })
     .join('');
   const body = `
-<section class="page-head">
-  <div class="wrap wrap--narrow">
-    ${breadcrumb([{ label: 'Home', href: '/' }, { label: 'Symptoms', href: '/symptoms/' }, { label: s.concern }])}
-    <p class="eyebrow eyebrow--icon">${icon(s.icon, { size: 22 })}<span>${esc(s.concern)}</span></p>
-    <h1 class="h-page">${esc(s.heading)}</h1>
-    ${s.body.map((t) => `<p class="lead">${rich(t, ctx)}</p>`).join('')}
-  </div>
-</section>
-<section class="section section--tight">
-  <div class="wrap wrap--narrow stack">
-    <div class="split-cards${s.ask ? '' : ' split-cards--single'}">
-      <article class="card">
-        <h2 class="h-small">Relevant reading</h2>
-        <p>${reading.html}</p>
-        ${profileChips ? `<ul class="mini-profiles">${profileChips}</ul>` : ''}
+${pageTop({
+  tone: 'plum',
+  crumbs: [{ label: 'Home', href: '/' }, { label: 'Symptoms', href: '/symptoms/' }, { label: s.concern }],
+  tag: `<p class="pg-tag">${icon(s.icon, { size: 18 })}<span>${esc(s.concern)}</span></p>`,
+  heading: autoTone(s.heading),
+  lead: s.body.map((t) => `<p class="hm-lead">${rich(t, ctx)}</p>`).join('\n        '),
+  aside: `<div class="pg-disc" aria-hidden="true">${icon(s.icon, { size: 120 })}</div>`,
+})}
+<section class="hm-chapter hm-chapter--plain">
+  <div class="hm-wrap pg-flow">
+    <div class="pg-duo${s.ask ? '' : ' pg-duo--single'}">
+      <article class="pg-panel pg-panel--stone">
+        <div class="pg-panel__text">
+          <h2 class="h-small">Relevant reading</h2>
+          <p>${reading.html}</p>
+        </div>
+        ${profiles ? `<ul class="mini-profiles">${profiles}</ul>` : ''}
       </article>
       ${
         s.ask
-          ? `<article class="card card--tint">
+          ? `<article class="pg-panel pg-panel--lilac">
         <h2 class="h-small">Ask your clinician</h2>
         <ul class="check-list">${s.ask.map((q) => `<li>${icon('check', { size: 18 })}<span>${esc(q)}</span></li>`).join('')}</ul>
       </article>`
           : ''
       }
     </div>
-    <p class="fine fine--block">${icon('info', { size: 18 })}<span>${esc(symptomIntro.note)}</span></p>
+    <p class="pg-fine">${icon('info', { size: 18 })}<span>${esc(symptomIntro.note)}</span></p>
     ${ctaRow(s.ctas)}
   </div>
 </section>
-${ctaBand({ id: 'sym-end-h', heading: symptomEnding.heading, body: symptomEnding.body, ctas: symptomEnding.links.map((l, i) => ({ ...l, primary: i === 0 })) })}
+${finale({
+  id: 'sym-end-h',
+  heading: tone(symptomEnding.heading, 'at your own pace.'),
+  body: symptomEnding.body,
+  ctas: symptomEnding.links.map((l, i) => ({ ...l, primary: i === 0 })),
+})}
 ${sourcesSection(ctx)}`;
   return page(
     `/symptoms/${s.slug}/`,
@@ -441,21 +476,14 @@ export function peptidesIndexPage() {
     .join('');
 
   const body = `
-<section class="page-head">
-  <div class="wrap">
-    ${breadcrumb([{ label: 'Home', href: '/' }, { label: 'List of peptides' }])}
-    <div class="page-head__split">
-      <div>
-        <h1 class="h-page">${esc(d.heading)}</h1>
-        <p class="lead">${esc(d.lead)}</p>
-      </div>
-      <figure class="leaf-photo"><img src="/assets/img/photos/boxes.webp" width="1170" height="706" alt="Femalin Peptides boxes for GHK-Cu, BPC-157 and KPV with a KPV vial, on stone"></figure>
-    </div>
-  </div>
-</section>
-
-<section class="section section--tight" aria-label="Peptide library">
-  <div class="wrap">
+${pageTop({
+  tone: 'stone',
+  crumbs: [{ label: 'Home', href: '/' }, { label: 'List of peptides' }],
+  heading: tone(d.heading, 'peptides'),
+  inline: true,
+  lead: `<p class="hm-lead">${esc(d.lead)}</p>`,
+  aside: `<figure class="hm-photo"><img src="/assets/img/photos/boxes.webp" width="1170" height="706" alt="Femalin Peptides boxes for GHK-Cu, BPC-157 and KPV with a KPV vial, on stone"></figure>`,
+  after: `<div class="hm-wrap pg-top__more">
     <div class="directory-tools">
       <form class="search" role="search" onsubmit="return false">
         <label for="pep-q" class="search__label">${esc(d.searchLabel)}</label>
@@ -473,7 +501,11 @@ export function peptidesIndexPage() {
         <button type="button" class="link-btn" id="clear-filters" hidden>Clear filters</button>
       </div>
     </div>
+  </div>`,
+})}
 
+<section class="hm-chapter hm-chapter--plain" aria-label="Peptide library">
+  <div class="hm-wrap">
     <h2 class="sr-only">Peptide library, A–Z</h2>
     <p class="result-count" id="result-count" role="status" aria-live="polite">Showing all ${peptides.length} peptides, A–Z</p>
 
@@ -482,40 +514,42 @@ export function peptidesIndexPage() {
     <div class="empty" id="empty-name" hidden>
       <h2 class="h-small">${esc(d.empty.heading)}</h2>
       <p>${esc(d.empty.body)}</p>
-      <div class="cta-row">
-        <button type="button" class="btn btn--primary" data-reset><span>Clear filters</span>${icon('arrow', { size: 20, cls: 'btn__arrow' })}</button>
-        <a class="btn btn--secondary" href="/peptides/" data-reset><span>Browse all peptides</span>${icon('arrow', { size: 20, cls: 'btn__arrow' })}</a>
-        <a class="btn btn--secondary" href="/symptoms/"><span>Explore symptoms instead</span>${icon('arrow', { size: 20, cls: 'btn__arrow' })}</a>
+      <div class="hm-actions">
+        <button type="button" class="hm-btn hm-btn--mauve" data-reset>Clear filters</button>
+        <a class="hm-btn hm-btn--outline" href="/peptides/" data-reset>Browse all peptides</a>
+        <a class="hm-btn hm-btn--outline" href="/symptoms/">Explore symptoms instead</a>
       </div>
     </div>
     <div class="empty" id="empty-option" hidden>
       <h2 class="h-small">${esc(d.noOption.heading)}</h2>
       <p>${esc(d.noOption.body)}</p>
-      <div class="cta-row">
-        <a class="btn btn--primary" href="/symptoms/"><span>Explore related concerns</span>${icon('arrow', { size: 20, cls: 'btn__arrow' })}</a>
-        <a class="btn btn--secondary" href="/evidence-safety/"><span>Learn how evidence is assessed</span>${icon('arrow', { size: 20, cls: 'btn__arrow' })}</a>
-        <button type="button" class="btn btn--secondary" data-reset><span>Clear filters</span></button>
+      <div class="hm-actions">
+        <a class="hm-btn hm-btn--mauve" href="/symptoms/">Explore related concerns</a>
+        <a class="hm-btn hm-btn--outline" href="/evidence-safety/">Learn how evidence is assessed</a>
+        <button type="button" class="hm-btn hm-btn--outline" data-reset>Clear filters</button>
       </div>
     </div>
   </div>
 </section>
 
-<section class="band band--wash" aria-labelledby="legend-h">
-  <div class="wrap wrap--narrow">
-    <h2 id="legend-h" class="h-small">Evidence labels</h2>
-    <ul class="legend">
-      <li>${chip('rx')}<span>Prescription medicine means a specific product has an approved use in a named jurisdiction.</span></li>
-      <li>${chip('cosmetic')}<span>Cosmetic context is not a drug approval.</span></li>
-      <li>${chip('experimental')}<span>Experimental research means effectiveness for the listed wellness goal is not established.</span></li>
-      <li>${chip('other')}<span>Other clinical context requires the profile’s explanation.</span></li>
+<section class="hm-chapter hm-chapter--sage hm-chapter--dark" data-tone="sage" aria-labelledby="legend-h">
+  <div class="hm-wrap hm-head hm-head--center">
+    <h2 id="legend-h" class="hm-h2 hm-h2--sm">${tone('Evidence labels', 'labels')}</h2>
+    <div class="hm-actions"><a class="hm-btn hm-btn--light" href="/evidence-safety/#labels">Read the full label definitions</a></div>
+  </div>
+  <div class="hm-wrap">
+    <ul class="hm-labels" aria-labelledby="legend-h">
+      <li class="hm-label">${chip('rx')}<p>Prescription medicine means a specific product has an approved use in a named jurisdiction.</p></li>
+      <li class="hm-label">${chip('cosmetic')}<p>Cosmetic context is not a drug approval.</p></li>
+      <li class="hm-label">${chip('experimental')}<p>Experimental research means effectiveness for the listed wellness goal is not established.</p></li>
+      <li class="hm-label">${chip('other')}<p>Other clinical context requires the profile’s explanation.</p></li>
     </ul>
-    <p><a class="text-link" href="/evidence-safety/#labels">Read the full label definitions ${icon('arrow', { size: 18 })}</a></p>
   </div>
 </section>
 
-${ctaBand({
+${finale({
   id: 'pep-bottom-h',
-  heading: 'Prefer to begin with what you are experiencing?',
+  heading: tone('Prefer to begin with what you are experiencing?', 'what you are experiencing?'),
   body: 'Explore symptoms, or learn how to read the evidence labels.',
   ctas: [
     { label: 'Find your symptoms', href: '/symptoms/', primary: true },
@@ -531,11 +565,9 @@ export function profilePage(p) {
   const ctx = newCtx();
   const L = labels[p.labelKey];
   const experimental = p.labelKey === 'experimental';
-  const akaList = [p.aka && p.aka !== p.name ? null : null, ...p.aliases].filter(Boolean);
   const nameLine = `<p class="profile-name"><strong>${esc(p.aka || p.name)}</strong>${
     p.aliases.length && !p.aka ? ` <span>· also known as ${esc(p.aliases.join(', '))}</span>` : ''
   }</p>`;
-  void akaList;
 
   const concerns = p.concerns || [];
   const related = [
@@ -547,73 +579,74 @@ export function profilePage(p) {
     ? [
         ...(concerns.length === 1 && !p.relatedReading
           ? [{ label: 'Explore the related concern', href: concerns[0].href, primary: true }]
-          : concerns.map((c, i) => ({ label: `Explore ${c.label.toLowerCase().replace(/^low /, 'low ')}`, href: c.href, primary: i === 0 }))),
+          : concerns.map((c, i) => ({ label: `Explore ${c.label.toLowerCase()}`, href: c.href, primary: i === 0 }))),
         ...(p.relatedReading ? [{ label: 'Explore the related reading', href: p.relatedReading.href, primary: true }] : []),
         { label: 'Understand the evidence', href: '/evidence-safety/' },
         { label: 'Back to all peptides', href: '/peptides/' },
       ]
     : p.links;
 
+  const official = p.official
+    ? `<aside class="pg-panel pg-panel--stone official">${icon('doc', { size: 26 })}<div><h2 class="h-small">Official product information</h2><p>Read the applicable patient and prescribing information beside this profile.</p><a class="text-link" href="${esc(
+        (ctx.cites.add(p.official.source), '#src-' + p.official.source)
+      )}">${esc(p.official.label)} ${icon('arrow', { size: 18 })}</a></div></aside>`
+    : '';
+  const relatedBox = related.length
+    ? `<div class="pg-panel pg-panel--lilac related"><h2 class="h-small">${
+        related.length > 1 ? 'Related concerns' : concerns.length ? 'Related concern' : 'Related reading'
+      }</h2><ul class="pill-list">${related
+        .map((r) => `<li><a class="pill" href="${esc(r.href)}">${esc(r.label)}</a></li>`)
+        .join('')}</ul></div>`
+    : '';
+  const side = official + relatedBox;
+
   const body = `
-<section class="page-head page-head--profile">
-  <div class="wrap wrap--narrow">
-    ${breadcrumb([{ label: 'Home', href: '/' }, { label: 'List of peptides', href: '/peptides/', listLink: true }, { label: p.aka || p.name }])}
-    <div class="profile-meta">${chip(p.labelKey, p.labelText)}</div>
-    <h1 class="h-page">${esc(p.lead)}</h1>
-    ${nameLine}
-    ${p.jurisdiction ? `<p class="jurisdiction"><span class="k">Jurisdiction referenced</span> ${esc(p.jurisdiction)}</p>` : ''}
-  </div>
-</section>
+${pageTop({
+  tone: 'stone',
+  crumbs: [{ label: 'Home', href: '/' }, { label: 'List of peptides', href: '/peptides/', listLink: true }, { label: p.aka || p.name }],
+  tag: `<div class="profile-meta">${chip(p.labelKey, p.labelText)}</div>`,
+  heading: autoTone(p.lead),
+  lead: nameLine,
+  extra: p.jurisdiction ? `<p class="jurisdiction"><span class="k">Jurisdiction referenced</span> ${esc(p.jurisdiction)}</p>` : '',
+  aside: `<aside class="pg-panel label-note" aria-label="What this label means">
+        <h2 class="h-small">What this label means</h2>
+        <p>${chip(L.key, L.name)}</p>
+        <p>${esc(L.definition)}</p>
+        <p><a class="text-link" href="/evidence-safety/#labels">All four labels explained ${icon('arrow', { size: 18 })}</a></p>
+      </aside>`,
+})}
 
-<section class="section section--tight">
-  <div class="wrap wrap--narrow stack">
-    ${
-      experimental
-        ? `<p class="banner banner--experimental" role="note">${icon('experimental', { size: 26 })}<strong>${esc(P.experimentalBanner)}</strong></p>`
-        : ''
-    }
-    ${p.contextNote ? `<p class="banner" role="note">${icon(L.key, { size: 26 })}<span><strong>Context label.</strong> ${esc(p.contextNote)}</span></p>` : ''}
-    <div class="prose">
-      ${p.body.map((t) => `<p>${rich(t, ctx)}</p>`).join('')}
+<section class="hm-chapter hm-chapter--plain">
+  <div class="hm-wrap pg-flow">
+    <div class="pg-read${side ? '' : ' pg-read--solo'}">
+      <div class="pg-read__main pg-flow">
+        ${
+          experimental
+            ? `<p class="banner banner--experimental" role="note">${icon('experimental', { size: 26 })}<strong>${esc(P.experimentalBanner)}</strong></p>`
+            : ''
+        }
+        ${p.contextNote ? `<p class="banner" role="note">${icon(L.key, { size: 26 })}<span><strong>Context label.</strong> ${esc(p.contextNote)}</span></p>` : ''}
+        <div class="prose">
+          ${p.body.map((t) => `<p>${rich(t, ctx)}</p>`).join('')}
+        </div>
+        ${
+          p.question
+            ? `<aside class="pg-question"><h2 class="pg-tag">Question to bring</h2><p>${esc(p.question)}</p></aside>`
+            : ''
+        }
+      </div>
+      ${side ? `<div class="pg-read__side">${side}</div>` : ''}
     </div>
-
-    ${
-      p.question
-        ? `<aside class="card card--tint question-box"><h2 class="h-small">Question to bring</h2><p>${esc(p.question)}</p></aside>`
-        : ''
-    }
-    ${
-      p.official
-        ? `<aside class="official">${icon('doc', { size: 26 })}<div><h2 class="h-small">Official product information</h2><p>Read the applicable patient and prescribing information beside this profile.</p><a class="text-link" href="${esc(
-            (ctx.cites.add(p.official.source), '#src-' + p.official.source)
-          )}">${esc(p.official.label)} ${icon('arrow', { size: 18 })}</a></div></aside>`
-        : ''
-    }
-
-    <aside class="label-note" aria-label="What this label means">
-      <h2 class="h-small">What this label means</h2>
-      <p>${chip(L.key, L.name)} ${esc(L.definition)}</p>
-      <p><a class="text-link" href="/evidence-safety/#labels">All four labels explained ${icon('arrow', { size: 18 })}</a></p>
-    </aside>
-
-    ${
-      related.length
-        ? `<div class="related"><h2 class="h-small">${related.length > 1 ? 'Related concerns' : concerns.length ? 'Related concern' : 'Related reading'}</h2><ul class="pill-list">${related
-            .map((r) => `<li><a class="pill" href="${esc(r.href)}">${esc(r.label)}</a></li>`)
-            .join('')}</ul></div>`
-        : ''
-    }
-
     ${experimental ? '' : ctaRow(p.links)}
-    <p class="fine fine--block">${icon('info', { size: 18 })}<span>${reviewLine()} Educational information only; it does not replace individualized medical advice.</span></p>
+    <p class="pg-fine">${icon('info', { size: 18 })}<span>${reviewLine()} Educational information only; it does not replace individualized medical advice.</span></p>
   </div>
 </section>
 
 ${
   experimental
-    ? ctaBand({
+    ? finale({
         id: 'exp-end-h',
-        heading: P.experimentalEnding.heading,
+        heading: tone(P.experimentalEnding.heading, 'without choosing a treatment.'),
         body: P.experimentalEnding.body,
         ctas: endingLinks,
       })
@@ -634,40 +667,38 @@ export function evidencePage() {
   const ctx = newCtx();
   const e = P.evidence;
   const body = `
-<section class="page-head">
-  <div class="wrap wrap--narrow">
-    ${breadcrumb([{ label: 'Home', href: '/' }, { label: 'Evidence and safety' }])}
-    <h1 class="h-page">${esc(e.heading)}</h1>
-    <p class="lead">${rich(e.lead, ctx)}</p>
-  </div>
-</section>
-
-<section class="section section--tight" id="labels" aria-labelledby="labels-h">
-  <div class="wrap wrap--narrow">
-    <h2 id="labels-h" class="h-section">${esc(e.labelsHeading)}</h2>
-    <dl class="label-cards">
+${pageTop({
+  tone: 'sage',
+  crumbs: [{ label: 'Home', href: '/' }, { label: 'Evidence and safety' }],
+  heading: tone(e.heading, 'actually supports.'),
+  lead: `<p class="hm-lead">${rich(e.lead, ctx)}</p>`,
+  after: `<div class="hm-wrap pg-top__more" id="labels">
+    <h2 id="labels-h" class="hm-h2 hm-h2--sm">${tone(e.labelsHeading, 'the labels')}</h2>
+    <dl class="hm-labels hm-labels--full">
       ${Object.values(labels)
-        .map((l) => `<div class="card label-card label-card--${l.key}"><dt>${chip(l.key, l.name)}</dt><dd>${esc(l.definition)}</dd></div>`)
-        .join('')}
+        .map((l) => `<div class="hm-label"><dt>${chip(l.key, l.name)}</dt><dd>${esc(l.definition)}</dd></div>`)
+        .join('\n      ')}
     </dl>
-  </div>
-</section>
+  </div>`,
+})}
 
-<section class="section section--tight">
-  <div class="wrap wrap--narrow">
-    <h2 class="h-section">${esc(e.qualityHeading)}</h2>
+<section class="hm-chapter hm-chapter--plain" aria-labelledby="quality-h">
+  <div class="hm-wrap pg-split">
+    <h2 id="quality-h" class="hm-h2 hm-h2--sm">${tone(e.qualityHeading, 'authorization')}</h2>
     <div class="prose">${e.quality.map((t) => `<p>${rich(t, ctx)}</p>`).join('')}</div>
   </div>
 </section>
 
-<section class="band band--wash" aria-labelledby="clin-h">
-  <div class="wrap wrap--narrow">
-    <h2 id="clin-h" class="h-section">${esc(e.questionsHeading)}</h2>
-    <ul class="check-list check-list--large">${e.questions.map((q) => `<li>${icon('check', { size: 20 })}<span>${esc(q)}</span></li>`).join('')}</ul>
+<section class="hm-chapter hm-chapter--stone" data-tone="stone" aria-labelledby="clin-h">
+  <div class="hm-wrap">
+    <h2 id="clin-h" class="hm-h2 hm-h2--sm">${tone(e.questionsHeading, 'your clinician')}</h2>
+    <ul class="pg-asks">
+      ${e.questions.map((q, i) => `<li><span class="hm-q__n" aria-hidden="true">${pad2(i + 1)}</span><p>${esc(q)}</p></li>`).join('\n      ')}
+    </ul>
   </div>
 </section>
 
-${ctaBand({ id: 'ev-end-h', heading: e.bottom.heading, body: e.bottom.body, ctas: e.bottom.ctas })}
+${finale({ id: 'ev-end-h', heading: tone(e.bottom.heading, 'beside the question.'), body: e.bottom.body, ctas: e.bottom.ctas })}
 ${sourcesSection(ctx)}`;
   return page('/evidence-safety/', e.title, e.description, body);
 }
@@ -677,37 +708,33 @@ ${sourcesSection(ctx)}`;
 export function aboutPage() {
   const a = P.about;
   const body = `
-<section class="page-head">
-  <div class="wrap wrap--narrow">
-    ${breadcrumb([{ label: 'Home', href: '/' }, { label: 'About Femalin' }])}
-    <h1 class="h-page">${esc(a.heading)}</h1>
-    ${a.body.map((t) => `<p class="lead">${esc(t)}</p>`).join('')}
-    ${ctaRow(a.ctas)}
-  </div>
-</section>
-<section class="section section--tight">
-  <div class="wrap wrap--narrow"><figure class="about__photo"><img src="/assets/img/photos/community.webp" width="996" height="1170" loading="lazy" alt="Women chatting and laughing at a Femalin Peptides community event"></figure></div>
-</section>`;
+${pageTop({
+  tone: 'stone',
+  crumbs: [{ label: 'Home', href: '/' }, { label: 'About Femalin' }],
+  heading: tone(a.heading, 'at the centre of the conversation.'),
+  lead: a.body.map((t) => `<p class="hm-lead">${esc(t)}</p>`).join('\n        '),
+  extra: ctaRow(a.ctas),
+  aside: `<figure class="hm-photo pg-photo--portrait"><img src="/assets/img/photos/community.webp" width="996" height="1170" alt="Women chatting and laughing at a Femalin Peptides community event"></figure>`,
+})}`;
   return page('/about/', a.title, a.description, body);
 }
 
 export function howToPage() {
   const h = P.howTo;
   const body = `
-<section class="page-head">
-  <div class="wrap wrap--narrow">
-    ${breadcrumb([{ label: 'Home', href: '/' }, { label: 'How to explore' }])}
-    <h1 class="h-page">${esc(h.heading)}</h1>
-  </div>
-</section>
-<section class="section section--tight">
-  <div class="wrap wrap--narrow">
-    <ol class="steps">
-      ${h.steps.map((s, i) => `<li class="card"><span class="steps__n" aria-hidden="true">${i + 1}</span><div><h2 class="h-small">${esc(s.title)}</h2><p>${esc(s.body)}</p></div></li>`).join('')}
+${pageTop({
+  tone: 'lilac',
+  crumbs: [{ label: 'Home', href: '/' }, { label: 'How to explore' }],
+  heading: tone(h.heading, 'wherever you begin.'),
+  after: `<div class="hm-wrap pg-top__more pg-flow">
+    <ol class="pg-steps">
+      ${h.steps
+        .map((s, i) => `<li><span class="hm-q__n" aria-hidden="true">Step ${pad2(i + 1)}</span><div><h2>${esc(s.title)}</h2><p>${esc(s.body)}</p></div></li>`)
+        .join('\n      ')}
     </ol>
     ${ctaRow([...h.ctas, { label: 'Contact Femalin', href: '/contact/' }])}
-  </div>
-</section>`;
+  </div>`,
+})}`;
   return page('/how-to-explore/', h.title, h.description, body);
 }
 
@@ -719,41 +746,39 @@ export function contactPage() {
     ? c.consent.replace('privacy notice', `<a href="${esc(site.privacyUrl)}">privacy notice</a>`)
     : esc(c.consent);
   const body = `
-<section class="page-head">
-  <div class="wrap wrap--narrow">
-    ${breadcrumb([{ label: 'Home', href: '/' }, { label: 'Contact Femalin' }])}
-    <h1 class="h-page">${esc(c.heading)}</h1>
-    <p class="lead">${esc(c.lead)}</p>
-  </div>
-</section>
-<section class="section section--tight">
-  <div class="wrap wrap--narrow">
-    <div id="form-status" role="status" aria-live="polite" tabindex="-1">
-      <p class="alert alert--error" id="form-error" hidden>${icon('info', { size: 22 })}<span>${esc(c.error)}</span></p>
-      <div class="alert alert--success" id="form-success" hidden>
-        ${icon('check', { size: 22 })}
-        <div><p>${esc(c.success)}</p>${ctaRow(c.ctas)}</div>
+${pageTop({
+  tone: 'lilac',
+  crumbs: [{ label: 'Home', href: '/' }, { label: 'Contact Femalin' }],
+  grid: 'pg-top__grid--contact',
+  heading: tone(c.heading, 'like to know?'),
+  lead: `<p class="hm-lead">${esc(c.lead)}</p>`,
+  aside: `<div class="pg-form">
+        <div id="form-status" role="status" aria-live="polite" tabindex="-1">
+          <p class="alert alert--error" id="form-error" hidden>${icon('info', { size: 22 })}<span>${esc(c.error)}</span></p>
+          <div class="alert alert--success" id="form-success" hidden>
+            ${icon('check', { size: 22 })}
+            <div><p>${esc(c.success)}</p>${ctaRow(c.ctas)}</div>
+          </div>
+        </div>
+        <form class="pg-panel form" id="contact-form" method="post"${site.formEndpoint ? ` action="${esc(site.formEndpoint)}"` : ''} novalidate>
+          <div class="field"><label for="f-name">Name</label><input id="f-name" name="name" type="text" autocomplete="name" required></div>
+          <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>
+          <div class="field"><label for="f-country">Country or region</label><input id="f-country" name="country" type="text" autocomplete="country-name"></div>
+          <div class="field"><label for="f-topic">Topic</label>
+            <select id="f-topic" name="topic" required>
+              <option value="" disabled selected>Choose a topic</option>
+              ${c.topics.map((t) => `<option>${esc(t)}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field"><label for="f-message">Message</label><textarea id="f-message" name="message" rows="6" required></textarea></div>
+          <div class="field field--hp" aria-hidden="true"><label for="f-web">Leave this field empty</label><input id="f-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>
+          <div class="field field--check"><input id="f-consent" name="consent" type="checkbox" required><label for="f-consent">${consent}</label></div>
+          <p class="field__error" id="field-error" role="alert" hidden></p>
+          <button class="hm-btn hm-btn--mauve" type="submit" id="submit-btn">${esc(c.submit)}</button>
+        </form>
       </div>
-    </div>
-    <form class="form card" id="contact-form" method="post"${site.formEndpoint ? ` action="${esc(site.formEndpoint)}"` : ''} novalidate>
-      <div class="field"><label for="f-name">Name</label><input id="f-name" name="name" type="text" autocomplete="name" required></div>
-      <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" required></div>
-      <div class="field"><label for="f-country">Country or region</label><input id="f-country" name="country" type="text" autocomplete="country-name"></div>
-      <div class="field"><label for="f-topic">Topic</label>
-        <select id="f-topic" name="topic" required>
-          <option value="" disabled selected>Choose a topic</option>
-          ${c.topics.map((t) => `<option>${esc(t)}</option>`).join('')}
-        </select>
-      </div>
-      <div class="field"><label for="f-message">Message</label><textarea id="f-message" name="message" rows="6" required></textarea></div>
-      <div class="field field--hp" aria-hidden="true"><label for="f-web">Leave this field empty</label><input id="f-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-      <div class="field field--check"><input id="f-consent" name="consent" type="checkbox" required><label for="f-consent">${consent}</label></div>
-      <p class="field__error" id="field-error" role="alert" hidden></p>
-      <button class="btn btn--primary" type="submit" id="submit-btn"><span>${esc(c.submit)}</span>${icon('arrow', { size: 20, cls: 'btn__arrow' })}</button>
-    </form>
-    <div class="stack stack--after">${ctaRow(c.ctas)}</div>
-  </div>
-</section>`;
+      ${ctaRow(c.ctas.map((l) => ({ ...l, primary: false })))}`,
+})}`;
   return page('/contact/', c.title, c.description, body);
 }
 
@@ -762,29 +787,28 @@ export function contactPage() {
 export function faqPage() {
   const ctx = newCtx();
   const f = P.faqs;
+  const items = f.items
+    .map(
+      (it, i) => `<details class="faq__item" id="q${i + 1}">
+            <summary><h2>${esc(it.q)}</h2><span class="faq__icon" aria-hidden="true"></span></summary>
+            <div class="faq__body">${it.a.map((t) => `<p>${rich(t, ctx)}</p>`).join('')}
+            <p class="faq__links">${it.links.map((l) => `<a class="text-link" href="${esc(l.href)}">${esc(l.label)} ${icon('arrow', { size: 18 })}</a>`).join('')}</p></div>
+          </details>`
+    )
+    .join('\n          ');
   const body = `
-<section class="page-head">
-  <div class="wrap wrap--narrow">
-    ${breadcrumb([{ label: 'Home', href: '/' }, { label: 'FAQs' }])}
-    <h1 class="h-page">${esc(f.heading)}</h1>
-  </div>
-</section>
-<section class="section section--tight">
-  <div class="wrap wrap--narrow">
-    <div class="faq">
-      ${f.items
-        .map(
-          (it, i) => `<details class="faq__item" id="q${i + 1}">
-        <summary><h2>${esc(it.q)}</h2><span class="faq__icon" aria-hidden="true"></span></summary>
-        <div class="faq__body">${it.a.map((t) => `<p>${rich(t, ctx)}</p>`).join('')}
-        <p class="faq__links">${it.links.map((l) => `<a class="text-link" href="${esc(l.href)}">${esc(l.label)} ${icon('arrow', { size: 18 })}</a>`).join('')}</p></div>
-      </details>`
-        )
-        .join('')}
-    </div>
-    ${ctaRow(f.ctas)}
-  </div>
-</section>
+${pageTop({
+  tone: 'lilac',
+  crumbs: [{ label: 'Home', href: '/' }, { label: 'FAQs' }],
+  grid: 'pg-top__grid--faq',
+  heading: tone(f.heading, 'questions'),
+  aside: `<div class="pg-flow">
+        <div class="faq">
+          ${items}
+        </div>
+        ${ctaRow(f.ctas)}
+      </div>`,
+})}
 ${sourcesSection(ctx)}`;
   return page('/faqs/', f.title, f.description, body);
 }
@@ -794,49 +818,52 @@ ${sourcesSection(ctx)}`;
 export function learnIndexPage() {
   const l = P.learnIndex;
   const body = `
-<section class="page-head">
-  <div class="wrap wrap--narrow">
-    ${breadcrumb([{ label: 'Home', href: '/' }, { label: 'Learning centre' }])}
-    <h1 class="h-page">${esc(l.heading)}</h1>
-    <p class="lead">${esc(l.lead)}</p>
-  </div>
-</section>
-<section class="section section--tight">
-  <div class="wrap">
-    <ul class="tile-grid tile-grid--three">
+${pageTop({
+  tone: 'lilac',
+  crumbs: [{ label: 'Home', href: '/' }, { label: 'Learning centre' }],
+  heading: tone(l.heading, 'begin here.'),
+  lead: `<p class="hm-lead">${esc(l.lead)}</p>`,
+  after: `<div class="hm-wrap pg-top__more pg-flow">
+    <ul class="pg-guides">
       ${P.articles
         .map(
-          (a) => `<li><a class="tile" href="/learn/${a.slug}/">
-        <span class="tile__icon">${icon('doc', { size: 30 })}</span>
-        <span class="tile__title">${esc(a.heading)}</span>
-        <span class="tile__text">${esc(a.short)}</span>
-        <span class="tile__go">Read the guide ${icon('arrow', { size: 18 })}</span>
+          (a) => `<li><a class="pg-guide" href="/learn/${a.slug}/">
+        <span class="pg-guide__icon">${icon('doc', { size: 26 })}</span>
+        <span class="pg-guide__title">${esc(a.heading)}</span>
+        <span class="pg-guide__text">${esc(a.short)}</span>
+        <span class="pg-guide__go">Read the guide ${icon('arrow', { size: 18 })}</span>
       </a></li>`
         )
-        .join('')}
+        .join('\n      ')}
     </ul>
-    ${ctaRow(l.ctas, { center: true })}
-  </div>
-</section>`;
+    ${ctaRow(l.ctas)}
+  </div>`,
+})}`;
   return page('/learn/', l.title, l.description, body);
 }
 
 export function articlePage(a) {
   const ctx = newCtx();
   const body = `
-<section class="page-head">
-  <div class="wrap wrap--narrow">
-    ${breadcrumb([{ label: 'Home', href: '/' }, { label: 'Learning centre', href: '/learn/' }, { label: a.short }])}
-    <p class="eyebrow">${esc(a.short)}</p>
-    <h1 class="h-page">${esc(a.heading)}</h1>
-  </div>
-</section>
-<section class="section section--tight">
-  <div class="wrap wrap--narrow stack">
-    <div class="prose">${a.body.map((t) => `<p>${rich(t, ctx)}</p>`).join('')}</div>
-    ${ctaRow(a.ctas)}
-    <p class="fine fine--block">${icon('info', { size: 18 })}<span>${reviewLine()} Educational information only.</span></p>
-    <p class="back-links"><a class="text-link text-link--back" href="/learn/">${icon('back', { size: 18 })} Back to the learning centre</a> <a class="text-link" href="/peptides/">Browse the full peptide library ${icon('arrow', { size: 18 })}</a></p>
+${pageTop({
+  tone: 'lilac',
+  crumbs: [{ label: 'Home', href: '/' }, { label: 'Learning centre', href: '/learn/' }, { label: a.short }],
+  tag: `<p class="pg-tag">${esc(a.short)}</p>`,
+  heading: autoTone(a.heading),
+})}
+<section class="hm-chapter hm-chapter--plain">
+  <div class="hm-wrap pg-read">
+    <div class="pg-read__main pg-flow">
+      <div class="prose">${a.body.map((t) => `<p>${rich(t, ctx)}</p>`).join('')}</div>
+      ${ctaRow(a.ctas)}
+      <p class="pg-fine">${icon('info', { size: 18 })}<span>${reviewLine()} Educational information only.</span></p>
+    </div>
+    <nav class="pg-read__side" aria-label="More reading">
+      <div class="pg-panel pg-panel--stone back-links">
+        <a class="text-link text-link--back" href="/learn/">${icon('back', { size: 18 })} Back to the learning centre</a>
+        <a class="text-link" href="/peptides/">Browse the full peptide library ${icon('arrow', { size: 18 })}</a>
+      </div>
+    </nav>
   </div>
 </section>
 ${universalEnding(`/learn/${a.slug}/`)}
@@ -846,29 +873,25 @@ ${sourcesSection(ctx)}`;
 
 /* ---------- Utility pages ---------- */
 
-export function notFoundPage() {
-  const n = P.notFound;
-  const body = `
-<section class="page-head page-head--center">
-  <div class="wrap wrap--narrow center">
-    <p class="eyebrow">404</p>
-    <h1 class="h-page">${esc(n.heading)}</h1>
-    <p class="lead">${esc(n.body)}</p>
-    ${ctaRow(n.ctas, { center: true })}
+/** A single centred chapter, for the pages that only point somewhere else. */
+const soloChapter = ({ tag = '', heading, body, ctas }) => `
+<section class="hm-chapter hm-chapter--mauve hm-chapter--dark pg-top pg-solo" data-tone="mauve">
+  <div class="hm-wrap hm-head hm-head--center">
+    ${tag ? `<p class="pg-tag">${esc(tag)}</p>` : ''}
+    <h1 class="pg-h1">${heading}</h1>
+    <p class="hm-lead">${esc(body)}</p>
+    ${ctaRow(ctas, { dark: true, center: true })}
   </div>
 </section>`;
+
+export function notFoundPage() {
+  const n = P.notFound;
+  const body = soloChapter({ tag: '404', heading: tone(n.heading, 'find your way.'), body: n.body, ctas: n.ctas });
   return { path: '/404.html', html: layout({ path: '/404', title: 'Page not found │ Femalin Peptides', description: n.body, body, noindex: true }) };
 }
 
 export function unavailablePage() {
   const u = P.unavailable;
-  const body = `
-<section class="page-head page-head--center">
-  <div class="wrap wrap--narrow center">
-    <h1 class="h-page">${esc(u.heading)}</h1>
-    <p class="lead">${esc(u.body)}</p>
-    ${ctaRow(u.ctas, { center: true })}
-  </div>
-</section>`;
+  const body = soloChapter({ heading: tone(u.heading, 'not available here.'), body: u.body, ctas: u.ctas });
   return page('/unavailable/', u.title, u.body, body, { noindex: true });
 }

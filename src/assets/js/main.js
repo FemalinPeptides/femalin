@@ -21,7 +21,7 @@
     });
   }
 
-  // Home page: the header takes on the colour of the chapter it is passing over.
+  // The header takes on the colour of the chapter it is passing over.
   var header = document.querySelector('.site-header');
   var toned = document.querySelectorAll('[data-tone]');
   if (header && toned.length) {
@@ -76,7 +76,7 @@
     });
   });
   // The "Return to the peptide list" buttons on profiles do the same.
-  document.querySelectorAll('main a.btn[href="/peptides/"]').forEach(function (a) {
+  document.querySelectorAll('main a.hm-btn[href="/peptides/"]').forEach(function (a) {
     if (!document.querySelector('.profile-meta')) return;
     if (saved && saved.search) a.setAttribute('href', '/peptides/' + saved.search);
     a.addEventListener('click', function () {
