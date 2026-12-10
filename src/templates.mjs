@@ -2,7 +2,7 @@ import { site, nav, footerLinks, footerDisclaimer, heroDisclaimer } from './data
 import { labels, topics, peptides, bySlug } from './data/peptides.mjs';
 import { symptoms, symptomIntro } from './data/symptoms.mjs';
 import * as P from './data/pages.mjs';
-import { esc, rich, linkPeptides, sourcesSection, icon, chainDivider } from './lib.mjs';
+import { esc, rich, linkPeptides, sourcesSection, icon, heroArt, chainDivider } from './lib.mjs';
 
 /* =========================================================
    Shared components
@@ -67,7 +67,7 @@ function ctaBand({ id, heading, body, ctas, deep = false }) {
    Layout
    ========================================================= */
 
-export function layout({ path, title, description, body, noindex = false, ctx }) {
+export function layout({ path, title, description, body, noindex = false, promo = '', ctx }) {
   const url = site.siteUrl ? site.siteUrl + path : '';
   const section = (nav.find((n) => path.startsWith(n.href) && n.href !== '/') || {}).href;
   const navItems = nav
@@ -100,14 +100,18 @@ ${url ? `<meta property="og:url" content="${esc(url)}">` : ''}
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
+${promo ? `<div class="promo"><p class="promo__text">${esc(promo)}</p><a class="promo__cta" href="/symptoms/">Find your symptoms <span aria-hidden="true">→</span></a></div>` : ''}
 <header class="site-header">
-  <div class="wrap site-header__inner">
-    <a class="brand" href="/" aria-label="Femalin Peptides — home">${logoImg('brand__logo')}</a>
-    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
-      <span class="nav-toggle__open">${icon('menu', { size: 24 })}</span>
-      <span class="nav-toggle__close">${icon('close', { size: 24 })}</span>
-      <span class="sr-only">Menu</span>
-    </button>
+  <div class="site-header__inner">
+    <a class="brand" href="/" aria-label="Femalin Peptides — home"><img class="brand__logo" src="/assets/img/wordmark.png" width="656" height="194" alt="Femalin Peptides"></a>
+    <div class="site-header__tools">
+      <a class="header-cta" href="/contact/">Contact</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+        <span class="nav-toggle__open">${icon('menu', { size: 26 })}</span>
+        <span class="nav-toggle__close">${icon('close', { size: 26 })}</span>
+        <span class="sr-only">Menu</span>
+      </button>
+    </div>
     <div class="site-nav" id="site-nav">
       <nav aria-label="Primary"><ul>${navItems}</ul></nav>
       <a class="btn btn--primary btn--small" href="/contact/"><span>Contact Femalin</span></a>
@@ -121,8 +125,8 @@ ${body}
   <div class="wrap">
     <div class="site-footer__top">
       <div class="site-footer__brand">
-        <a href="/" aria-label="Femalin Peptides — home">${logoImg('footer__logo')}</a>
-        <p class="footer-tag">Femalin Peptides. ${esc(site.tagline)}</p>
+        <a class="footer__brand" href="/" aria-label="Femalin Peptides — home">${logoImg('footer__logo')}</a>
+        <p class="footer-tag">${esc(site.name)}. <span>${esc(site.tagline)}</span></p>
       </div>
       <nav aria-label="Footer"><ul class="footer-links">${footerLinks
         .map((l) => `<li><a href="${l.href}">${esc(l.label)}</a></li>`)
@@ -131,6 +135,7 @@ ${body}
     <p class="site-footer__legal">${esc(footerDisclaimer)}</p>
     <p class="site-footer__copy">© 2026 ${esc(site.name)}</p>
   </div>
+  <div class="site-footer__mark" aria-hidden="true"></div>
 </footer>
 <script src="/assets/js/main.js" defer></script>
 ${path === '/peptides/' ? '<script src="/assets/js/peptides.js" defer></script>' : ''}
@@ -153,99 +158,166 @@ const reviewLine = () =>
    Pages
    ========================================================= */
 
+/** Wrap one phrase of a heading in the accent colour (two-tone headlines). */
+function tone(text, accent) {
+  const t = esc(text);
+  const a = esc(accent);
+  const i = a ? t.lastIndexOf(a) : -1;
+  if (i < 0) return t;
+  return `${t.slice(0, i)}<span class="hm-accent">${a}</span>${t.slice(i + a.length)}`;
+}
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
 export function homePage() {
   const ctx = newCtx();
   const h = P.home;
-  const conc = symptoms
-    .map((s) => `<li><a class="pill" href="/symptoms/${s.slug}/">${esc(s.concern)}</a></li>`)
-    .join('');
+  const go = icon('chevron', { size: 22, cls: 'hm-go' });
+
+  const quick = [
+    { label: 'How to explore', accent: 'explore', href: '/how-to-explore/', icon: 'search' },
+    { label: 'Evidence and safety', accent: 'safety', href: '/evidence-safety/', icon: 'shield' },
+    { label: 'Learning centre', accent: 'centre', href: '/learn/', icon: 'other' },
+    { label: 'FAQs', accent: 'FAQs', href: '/faqs/', icon: 'question' },
+  ]
+    .map(
+      (q) => `<a class="hm-tile hm-tile--sm" href="${q.href}">
+        <span class="hm-tile__label">${tone(q.label, q.accent)}</span>
+        <span class="hm-tile__icon">${icon(q.icon, { size: 26 })}</span>
+        ${go}
+      </a>`
+    )
+    .join('\n      ');
+
+  const concernCards = symptoms
+    .map(
+      (s, i) => `<li><a class="hm-card" href="/symptoms/${s.slug}/">
+          <span class="hm-card__tag" aria-hidden="true">${pad2(i + 1)} / ${pad2(symptoms.length)}</span>
+          <span class="hm-card__art">${icon(s.icon, { size: 96 })}</span>
+          <span class="hm-card__name">${esc(s.concern)}</span>
+          <span class="hm-card__text">${esc(s.card)}</span>
+          <span class="hm-card__go">Explore ${icon('arrow', { size: 18 })}</span>
+        </a></li>`
+    )
+    .join('\n        ');
+
+  const labelCards = Object.values(labels)
+    .map(
+      (l) =>
+        `<li class="hm-label">${chip(l.key)}<p>${esc(l.definition.split('. ')[0].replace(/\.$/, ''))}.</p></li>`
+    )
+    .join('\n        ');
+
+  const questions = h.questions.items
+    .map((q, i) => `<li><span class="hm-q__n" aria-hidden="true">${pad2(i + 1)}</span><p>${esc(q)}</p></li>`)
+    .join('\n        ');
+
   const body = `
-<section class="hero">
-  <div class="wrap hero__grid">
-    <div class="hero__copy">
-      <p class="eyebrow">${esc(h.hero.brandLine)}</p>
-      <h1 class="h-display">${esc(h.hero.heading)}</h1>
-      <p class="lead lead--large">${esc(h.hero.body)}</p>
-      ${ctaRow([
-        { label: 'Find your symptoms', href: '/symptoms/', primary: true },
-        { label: 'View the peptide list', href: '/peptides/' },
-      ])}
-      <p class="fine">${icon('info', { size: 18 })}<span>${esc(heroDisclaimer)}</span></p>
+<section class="hm-hero" aria-labelledby="hero-h">
+  <div class="hm-wrap hm-wrap--wide">
+    <div class="hm-hero__head">
+      <h1 id="hero-h" class="hm-display">${tone(h.hero.heading, 'Start with you.')}</h1>
+      <p class="hm-hero__lead">${esc(h.hero.body)}</p>
     </div>
-    <div class="hero__art hero-photo">
-      <span class="hero-photo__blob" aria-hidden="true"></span>
-      <figure class="hero-photo__main"><img src="/assets/img/photos/vials.webp" width="1170" height="730" fetchpriority="high" alt="Three Femalin Peptides vials labelled BPC-157, GHK-Cu and KPV on travertine stone with dried lilac"></figure>
-      <figure class="hero-photo__inset"><img src="/assets/img/photos/kit-round.webp" width="520" height="520" loading="lazy" alt="Femalin vials in a pink and white storage case beside a green plant"></figure>
-      <span class="hero-photo__sprig" aria-hidden="true">${chainDivider()}</span>
+    <div class="hm-bento">
+      <a class="hm-tile hm-tile--lg hm-tile--plum" href="/symptoms/">
+        <img class="hm-tile__img" src="/assets/img/photos/community.webp" width="996" height="1170" alt="" fetchpriority="high">
+        <span class="hm-tile__title">${tone('Find your symptoms', 'symptoms')}</span>
+        <span class="hm-tile__sub">${symptoms.length} concerns to explore</span>
+        ${go}
+      </a>
+      <a class="hm-tile hm-tile--lg hm-tile--stone" href="/peptides/">
+        <img class="hm-tile__img" src="/assets/img/photos/vials.webp" width="1170" height="730" alt="">
+        <span class="hm-tile__title">${tone('View the peptide list', 'peptide list')}</span>
+        <span class="hm-tile__sub">${peptides.length} profiles, A–Z</span>
+        ${go}
+      </a>
+      ${quick}
     </div>
+    <p class="hm-fine">${icon('info', { size: 16 })}<span>${esc(heroDisclaimer)}</span></p>
   </div>
 </section>
 
-<section class="section" aria-labelledby="paths-h">
-  <div class="wrap">
-    <div class="paths">
-      <article class="card card--feature">
-        <span class="card__icon">${icon('focus', { size: 28 })}</span>
-        <h2 id="paths-h" class="h-section">${esc(h.paths.heading)}</h2>
-        <p>${esc(h.paths.body)}</p>
-        <ul class="pill-list" aria-label="Concerns you can explore">${conc}</ul>
-        ${ctaRow([{ label: h.paths.a.cta, href: h.paths.a.href, primary: true }])}
-      </article>
-      <article class="card card--feature card--tint">
-        <span class="card__icon">${icon('search', { size: 28 })}</span>
-        <h2 class="h-section">${esc(h.paths.b.heading)}</h2>
-        <p>${esc(h.paths.b.body)}</p>
-        <form class="home-search" action="/peptides/" method="get" role="search">
-          <label for="home-q">${esc(P.peptidesIndex.searchLabel)}</label>
-          <div class="home-search__row">
-            <input id="home-q" name="q" type="search" autocomplete="off" placeholder="e.g. GHK-Cu, PT-141, TA-1">
-            <button class="btn btn--primary" type="submit"><span>Search</span></button>
-          </div>
-        </form>
-        ${ctaRow([{ label: h.paths.b.cta, href: h.paths.b.href }])}
-      </article>
-    </div>
+<section class="hm-chapter hm-chapter--plum hm-chapter--dark" data-tone="plum" aria-labelledby="paths-h">
+  <div class="hm-wrap hm-head hm-head--center">
+    <h2 id="paths-h" class="hm-h2">${tone(h.paths.heading, 'find your peptides.')}</h2>
+    <p class="hm-lead">${esc(h.paths.body)}</p>
+    <div class="hm-actions"><a class="hm-btn hm-btn--accent" href="${h.paths.a.href}">${esc(h.paths.a.cta)}</a></div>
   </div>
-</section>
-
-<section class="band band--wash" aria-labelledby="science-h">
-  <div class="wrap wrap--split">
-    <div>
-      <h2 id="science-h" class="h-section">${esc(h.science.heading)}</h2>
-      <p class="lead">${rich(h.science.body, ctx)}</p>
-      ${ctaRow([{ label: h.science.cta, href: h.science.href, primary: true }])}
+  <div class="hm-rail-block">
+    <div class="hm-wrap hm-rail__bar">
+      <p class="hm-rail__title" id="concerns-t">Concerns you can explore</p>
+      <div class="hm-rail__nav" data-js-only>
+        <button type="button" class="hm-round" data-rail-prev="concern-rail" aria-label="Previous concerns">${icon('back', { size: 20 })}</button>
+        <button type="button" class="hm-round" data-rail-next="concern-rail" aria-label="More concerns">${icon('arrow', { size: 20 })}</button>
+      </div>
     </div>
-    <ul class="label-stack" aria-label="The four evidence labels">
-      ${Object.values(labels)
-        .map((l) => `<li>${chip(l.key)}<span>${esc(l.definition.split('. ')[0].replace(/\.$/, ''))}.</span></li>`)
-        .join('')}
+    <ul class="hm-rail" id="concern-rail" aria-labelledby="concerns-t">
+        ${concernCards}
     </ul>
   </div>
 </section>
 
-<section class="section" aria-labelledby="questions-h">
-  <div class="wrap">
-    <h2 id="questions-h" class="h-section center">${esc(h.questions.heading)}</h2>
-    <ul class="question-grid">
-      ${h.questions.items.map((q, i) => `<li class="card"><span class="question-grid__n" aria-hidden="true">${i + 1}</span><p>${esc(q)}</p></li>`).join('')}
-    </ul>
-    <p class="lead center">${esc(h.questions.closing)}</p>
+<section class="hm-chapter hm-chapter--stone" data-tone="stone" aria-labelledby="lookup-h">
+  <div class="hm-wrap hm-duo">
+    <div class="hm-panel">
+      <h2 id="lookup-h" class="hm-h2 hm-h2--sm">${tone(h.paths.b.heading, 'peptide in mind?')}</h2>
+      <p class="hm-lead">${esc(h.paths.b.body)}</p>
+      <form class="hm-search" action="/peptides/" method="get" role="search">
+        <label for="home-q">${esc(P.peptidesIndex.searchLabel)}</label>
+        <div class="hm-search__row">
+          <div class="hm-search__field">${icon('search', { size: 20 })}<input id="home-q" name="q" type="search" autocomplete="off" placeholder="e.g. GHK-Cu, PT-141, TA-1"></div>
+          <button class="hm-btn hm-btn--mauve" type="submit">Search</button>
+        </div>
+      </form>
+      <div class="hm-actions"><a class="hm-btn hm-btn--outline" href="${h.paths.b.href}">${esc(h.paths.b.cta)}</a></div>
+    </div>
+    <figure class="hm-photo"><img src="/assets/img/photos/boxes.webp" width="1170" height="706" loading="lazy" alt="Femalin Peptides boxes for GHK-Cu, BPC-157 and KPV with a KPV vial, on stone"></figure>
   </div>
 </section>
 
-${ctaBand({
-  id: 'bottom-h',
-  heading: h.bottom.heading,
-  body: h.bottom.body,
-  deep: true,
-  ctas: [
-    { label: 'Explore symptoms', href: '/symptoms/', primary: true },
-    { label: 'Browse all peptides', href: '/peptides/' },
-    { label: 'Contact Femalin', href: '/contact/' },
-  ],
-})}
+<section class="hm-chapter hm-chapter--sage hm-chapter--dark" data-tone="sage" aria-labelledby="science-h">
+  <div class="hm-wrap hm-head hm-head--center">
+    <h2 id="science-h" class="hm-h2">${tone(h.science.heading, 'of the science')}</h2>
+    <p class="hm-lead">${rich(h.science.body, ctx)}</p>
+    <div class="hm-actions"><a class="hm-btn hm-btn--light" href="${h.science.href}">${esc(h.science.cta)}</a></div>
+  </div>
+  <div class="hm-wrap">
+    <ul class="hm-labels" aria-label="The four evidence labels">
+        ${labelCards}
+    </ul>
+  </div>
+</section>
+
+<section class="hm-chapter hm-chapter--plain" aria-labelledby="questions-h">
+  <div class="hm-wrap">
+    <h2 id="questions-h" class="hm-h2">${tone(h.questions.heading, 'women ask')}</h2>
+    <div class="hm-ask">
+      <figure class="hm-photo hm-photo--tall"><img src="/assets/img/photos/kit.webp" width="1400" height="1050" loading="lazy" alt="Femalin vials in a pink and white storage case beside a green plant"></figure>
+      <ul class="hm-questions">
+        ${questions}
+      </ul>
+    </div>
+    <p class="hm-lead hm-ask__closing">${esc(h.questions.closing)}</p>
+  </div>
+</section>
+
+<section class="hm-chapter hm-chapter--mauve hm-chapter--dark" data-tone="mauve" aria-labelledby="bottom-h">
+  <div class="hm-wrap hm-finale">
+    <div class="hm-finale__copy">
+      <h2 id="bottom-h" class="hm-h2">${tone(h.bottom.heading, 'starts with a question.')}</h2>
+      <p class="hm-lead">${esc(h.bottom.body)}</p>
+      <div class="hm-actions">
+        <a class="hm-btn hm-btn--light" href="/symptoms/">Explore symptoms</a>
+        <a class="hm-btn hm-btn--glass" href="/peptides/">Browse all peptides</a>
+        <a class="hm-btn hm-btn--glass" href="/contact/">Contact Femalin</a>
+      </div>
+    </div>
+    <div class="hm-finale__art" aria-hidden="true">${heroArt()}</div>
+  </div>
+</section>
 ${sourcesSection(ctx)}`;
-  return page('/', P.home.title, P.home.description, body);
+  return page('/', P.home.title, P.home.description, body, { promo: h.hero.brandLine });
 }
 
 /* ---------- Symptoms ---------- */
