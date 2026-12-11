@@ -67,14 +67,36 @@ function autoTone(text) {
 
 const pad2 = (n) => String(n).padStart(2, '0');
 
-/** One concern as a card: used in the home page rail and the symptoms grid. */
-const concernCard = (s, i) => `<li><a class="hm-card" href="/symptoms/${s.slug}/">
-          <span class="hm-card__tag" aria-hidden="true">${pad2(i + 1)} / ${pad2(symptoms.length)}</span>
+/** The directory's own caveat, reused wherever peptide profiles are listed. */
+const LIBRARY_NOTE = P.peptidesIndex.lead.split('. ').pop();
+
+/** One concern as a tall card: used in the home page rail and the symptoms grid. The second
+    tag counts the profiles its page points to. */
+const concernCard = (s, i) => {
+  const n = linkPeptides(s.reading, newCtx()).slugs.length;
+  return `<li><a class="hm-card" href="/symptoms/${s.slug}/">
+          <span class="hm-card__tags"><span class="hm-tag" aria-hidden="true">${pad2(i + 1)} / ${pad2(symptoms.length)}</span>${
+            n ? `<span class="hm-tag hm-tag--accent">${n} ${n === 1 ? 'profile' : 'profiles'}<span class="sr-only">: </span></span>` : ''
+          }</span>
           <span class="hm-card__art">${icon(s.icon, { size: 96 })}</span>
           <span class="hm-card__name">${esc(s.concern)}</span>
           <span class="hm-card__text">${esc(s.card)}</span>
           <span class="hm-card__go">Explore ${icon('arrow', { size: 18 })}</span>
         </a></li>`;
+};
+
+/** One peptide as a tall card for the home page rail: its evidence label first, then the
+    name and what its profile is about. */
+const peptideCard = (p) => {
+  const [name, also] = (p.aka || p.name).split(' / ');
+  return `<li><a class="hm-card hm-card--light hm-card--${p.labelKey}" href="/peptides/${p.slug}/">
+          <span class="hm-card__tags">${chip(p.labelKey, p.labelText)}</span>
+          <span class="hm-card__art">${icon(p.labelKey, { size: 96 })}</span>
+          <span class="hm-card__name">${esc(name)}${also ? `<span class="hm-card__also"><span class="sr-only">, also called </span>${esc(also)}</span>` : ''}</span>
+          <span class="hm-card__text"><span class="hm-card__k">Related reading<span class="sr-only">: </span></span>${esc(p.related)}</span>
+          <span class="hm-card__go">Read the profile ${icon('arrow', { size: 18 })}</span>
+        </a></li>`;
+};
 
 /* ---------- Photographs ---------- */
 
@@ -92,9 +114,10 @@ function photoImg(key, { cls = '', lazy = true, move = true, arch = false, decor
 const media = (key, opts = {}) =>
   `<div class="hm-media${opts.wrap ? ' ' + opts.wrap : ''}">${photoImg(key, opts)}</div>`;
 
-/** A full-width photograph on its own, optionally with a line of large type over it. */
-function plate(key, { caption = '', short = false } = {}) {
-  return `<figure class="hm-chapter hm-plate${short ? ' hm-plate--short' : ''}${caption ? ' hm-chapter--dark' : ''}" data-tone="photo">
+/** A full-width photograph on its own, optionally with a line of large type over it
+    (`center` sets the words and any buttons in the middle). */
+function plate(key, { caption = '', short = false, center = false } = {}) {
+  return `<figure class="hm-chapter hm-plate${short ? ' hm-plate--short' : ''}${center ? ' hm-plate--center' : ''}${caption ? ' hm-chapter--dark' : ''}" data-tone="photo">
   ${media(key)}
   ${caption ? `<figcaption class="hm-wrap hm-plate__cap">${caption}</figcaption>` : ''}
 </figure>`;
@@ -299,16 +322,22 @@ export function homePage() {
   const labelCards = Object.values(labels)
     .map((l) => {
       const n = peptides.filter((p) => p.labelKey === l.key).length;
-      return `<li class="hm-label">${chip(l.key)}<p>${esc(l.definition.split('. ')[0].replace(/\.$/, ''))}.</p><a class="hm-label__go" href="/peptides/?label=${l.key}">See ${n} ${n === 1 ? 'profile' : 'profiles'}<span class="sr-only"> labelled ${esc(l.name)}</span> ${icon('arrow', { size: 16 })}</a></li>`;
+      return `<li class="hm-label hm-label--tall">${chip(l.key)}<p class="hm-label__n" aria-hidden="true"><span data-count>${n}</span><small>${n === 1 ? 'profile' : 'profiles'}</small></p><p>${esc(l.definition.split('. ')[0].replace(/\.$/, ''))}.</p><a class="hm-label__go" href="/peptides/?label=${l.key}">See ${n} ${n === 1 ? 'profile' : 'profiles'}<span class="sr-only"> labelled ${esc(l.name)}</span> ${icon('arrow', { size: 16 })}</a></li>`;
     })
     .join('\n        ');
+
+  const peptideCards = peptides.map(peptideCard).join('\n        ');
+  const railNav = (id, what) => `<div class="hm-rail__nav" data-js-only>
+        <button type="button" class="hm-round" data-rail-prev="${id}" aria-label="Previous ${what}">${icon('back', { size: 20 })}</button>
+        <button type="button" class="hm-round" data-rail-next="${id}" aria-label="More ${what}">${icon('arrow', { size: 20 })}</button>
+      </div>`;
 
   const questions = h.questions.items
     .map((q, i) => `<li><span class="hm-q__n" aria-hidden="true">${pad2(i + 1)}</span><p>${esc(q)}</p></li>`)
     .join('\n        ');
 
   // Hero photographs: the first is in the page, the others are added by main.js.
-  const slides = ['friendsWalk', 'morningCup', 'portraitCream'];
+  const slides = ['friendsWalk', 'portraitCream'];
   const laterSlides = slides.slice(1).map((k) => ({
     src: `/assets/img/photos/${photos[k].file}`,
     alt: photos[k].alt,
@@ -366,47 +395,59 @@ export function homePage() {
 
 <div class="hm-band" aria-hidden="true"><p class="hm-band__row">${bandRow}</p></div>
 
-<section class="hm-chapter hm-chapter--plum hm-chapter--dark" data-tone="plum" aria-labelledby="paths-h">
-  <div class="hm-wrap hm-head hm-head--center">
-    <h2 id="paths-h" class="hm-h2">${tone(h.paths.heading, 'find your peptides.')}</h2>
+<section class="hm-chapter hm-chapter--plum hm-chapter--dark hm-spot" data-tone="plum" aria-labelledby="paths-h">
+  <div class="hm-wrap hm-head hm-head--center hm-spot__head">
+    <h2 id="paths-h" class="hm-h2 hm-h2--xl">${tone(h.paths.heading, 'find your peptides.')}</h2>
     <p class="hm-lead">${esc(h.paths.body)}</p>
-    <div class="hm-actions"><a class="hm-btn hm-btn--accent" href="${h.paths.a.href}">${esc(h.paths.a.cta)}</a></div>
+    <div class="hm-actions">
+      <a class="hm-btn hm-btn--accent" href="${h.paths.a.href}">${esc(h.paths.a.cta)}</a>
+      <a class="hm-btn hm-btn--glass" href="/how-to-explore/">How to explore</a>
+    </div>
   </div>
-  <div class="hm-rail-block">
+  ${media('friendsFour', { wrap: 'hm-spot__media', move: false })}
+  <div class="hm-rail-block hm-spot__rail">
     <div class="hm-wrap hm-rail__bar">
       <p class="hm-rail__title" id="concerns-t">Concerns you can explore</p>
-      <div class="hm-rail__nav" data-js-only>
-        <button type="button" class="hm-round" data-rail-prev="concern-rail" aria-label="Previous concerns">${icon('back', { size: 20 })}</button>
-        <button type="button" class="hm-round" data-rail-next="concern-rail" aria-label="More concerns">${icon('arrow', { size: 20 })}</button>
-      </div>
+      ${railNav('concern-rail', 'concerns')}
     </div>
     <ul class="hm-rail" id="concern-rail" aria-labelledby="concerns-t">
         ${concernCards}
     </ul>
   </div>
+  <p class="hm-wrap hm-fine hm-spot__fine">${icon('info', { size: 16 })}<span>${esc(symptomIntro.note)}</span></p>
 </section>
 
-${plate('friendsFour', {
-  caption: `<p class="hm-plate__line">${tone(h.hero.brandLine, 'A woman’s perspective.')}</p>`,
-})}
-
-<section class="hm-chapter hm-chapter--stone" data-tone="stone" aria-labelledby="lookup-h">
-  <div class="hm-wrap hm-duo">
-    <div class="hm-panel">
-      <h2 id="lookup-h" class="hm-h2 hm-h2--sm">${tone(h.paths.b.heading, 'peptide in mind?')}</h2>
-      <p class="hm-lead">${esc(h.paths.b.body)}</p>
-      <form class="hm-search" action="/peptides/" method="get" role="search">
-        <label for="home-q">${esc(P.peptidesIndex.searchLabel)}</label>
-        <div class="hm-search__row">
-          <div class="hm-search__field">${icon('search', { size: 20 })}<input id="home-q" name="q" type="search" autocomplete="off" placeholder="e.g. GHK-Cu, PT-141, TA-1"></div>
-          <button class="hm-btn hm-btn--mauve" type="submit">Search</button>
-        </div>
-      </form>
-      <div class="hm-actions"><a class="hm-btn hm-btn--outline" href="${h.paths.b.href}">${esc(h.paths.b.cta)}</a></div>
-    </div>
-    <figure class="hm-photo"><img src="/assets/img/photos/boxes.webp" width="1170" height="706" loading="lazy" decoding="async" data-parallax alt="Femalin Peptides boxes for GHK-Cu, BPC-157 and KPV with a KPV vial, on stone"></figure>
+<section class="hm-chapter hm-chapter--stone hm-spot hm-spot--side" data-tone="stone" aria-labelledby="lookup-h">
+  <div class="hm-wrap hm-head hm-spot__head">
+    <h2 id="lookup-h" class="hm-h2 hm-h2--xl">${tone(h.paths.b.heading, 'peptide in mind?')}</h2>
+    <p class="hm-lead">${esc(h.paths.b.body)}</p>
+    <form class="hm-search" action="/peptides/" method="get" role="search">
+      <label for="home-q">${esc(P.peptidesIndex.searchLabel)}</label>
+      <div class="hm-search__row">
+        <div class="hm-search__field">${icon('search', { size: 20 })}<input id="home-q" name="q" type="search" autocomplete="off" placeholder="e.g. GHK-Cu, PT-141, TA-1"></div>
+        <button class="hm-btn hm-btn--mauve" type="submit">Search</button>
+      </div>
+    </form>
+    <div class="hm-actions"><a class="hm-btn hm-btn--outline" href="${h.paths.b.href}">${esc(h.paths.b.cta)}</a></div>
   </div>
+  ${media('vialsBoxes', { wrap: 'hm-spot__media', move: false })}
+  <div class="hm-rail-block hm-spot__rail">
+    <div class="hm-wrap hm-rail__bar">
+      <p class="hm-rail__title" id="profiles-t"><span data-count>${peptides.length}</span> profiles, A–Z</p>
+      ${railNav('peptide-rail', 'profiles')}
+    </div>
+    <ul class="hm-rail" id="peptide-rail" aria-labelledby="profiles-t">
+        ${peptideCards}
+    </ul>
+  </div>
+  <p class="hm-wrap hm-fine hm-spot__fine">${icon('info', { size: 16 })}<span>${esc(LIBRARY_NOTE)}</span></p>
 </section>
+
+${plate('morningCup', {
+  caption: `<p class="hm-plate__line">${tone(h.hero.brandLine, 'A woman’s perspective.')}</p>
+    ${ctaRow([{ label: 'About Femalin', href: '/about/', primary: true }, { label: 'Evidence and safety', href: '/evidence-safety/' }], { dark: true })}`,
+  center: true,
+})}
 
 <section class="hm-chapter hm-chapter--sage hm-chapter--dark" data-tone="sage" aria-labelledby="science-h">
   <div class="hm-wrap hm-head hm-head--center">
