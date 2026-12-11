@@ -94,7 +94,7 @@ const media = (key, opts = {}) =>
 
 /** A full-width photograph on its own, optionally with a line of large type over it. */
 function plate(key, { caption = '', short = false } = {}) {
-  return `<figure class="hm-chapter hm-plate${short ? ' hm-plate--short' : ''}${caption ? ' hm-chapter--dark' : ''}" data-tone="photo" data-grow>
+  return `<figure class="hm-chapter hm-plate${short ? ' hm-plate--short' : ''}${caption ? ' hm-chapter--dark' : ''}" data-tone="photo">
   ${media(key)}
   ${caption ? `<figcaption class="hm-wrap hm-plate__cap">${caption}</figcaption>` : ''}
 </figure>`;
@@ -364,7 +364,7 @@ export function homePage() {
   </div>
 </section>
 
-<div class="hm-band" aria-hidden="true"><p class="hm-band__row" data-drift>${bandRow}</p></div>
+<div class="hm-band" aria-hidden="true"><p class="hm-band__row">${bandRow}</p></div>
 
 <section class="hm-chapter hm-chapter--plum hm-chapter--dark" data-tone="plum" aria-labelledby="paths-h">
   <div class="hm-wrap hm-head hm-head--center">

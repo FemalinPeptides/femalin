@@ -1,6 +1,6 @@
 // Site-wide behaviour: mobile menu, the colour-matching header, movement (pieces that rise
-// into view, photographs that drift with the page, the home page slideshow) and the
-// "return to the peptide list" state.
+// into view, the home page slideshow, counts, draggable card rails) and the "return to the
+// peptide list" state. Photographs that drift with the page are done in styles.css alone.
 (function () {
   // Tells the page this script is running; without it, everything is shown at once.
   window.FEMALIN_READY = true;
@@ -40,7 +40,9 @@
       var tone = '';
       for (var i = 0; i < toned.length; i++) {
         var r = toned[i].getBoundingClientRect();
-        if (r.top <= y && r.bottom > y) { tone = toned[i].getAttribute('data-tone'); break; }
+        // The few pixels between two chapters count as the chapter above, so the header
+        // goes straight from one colour to the next.
+        if (r.top <= y && r.bottom + 16 > y) { tone = toned[i].getAttribute('data-tone'); break; }
       }
       if (root.getAttribute('data-header') !== tone) root.setAttribute('data-header', tone);
     };
@@ -77,43 +79,6 @@
     document.querySelectorAll(RISE).forEach(function (el) { riser.observe(el); });
   } else {
     root.classList.add('reveal-all');
-  }
-
-  // Photographs drift inside their frames, the line of large type slides sideways and
-  // full-width photographs open out, all in step with the page as it scrolls.
-  var movers = [];
-  document.querySelectorAll('[data-parallax], [data-drift], [data-grow]').forEach(function (el) {
-    movers.push({ el: el, box: el.hasAttribute('data-grow') ? el : el.parentNode, grow: el.hasAttribute('data-grow'), on: false });
-  });
-  if (movers.length && hasIO && !reduce) {
-    var moving = false;
-    var place = function () {
-      moving = false;
-      var vh = window.innerHeight || 1;
-      movers.forEach(function (m) {
-        if (!m.on) return;
-        var r = m.box.getBoundingClientRect();
-        if (m.grow) {
-          var e = (vh - r.top) / (vh * 0.62);
-          m.el.style.setProperty('--e', Math.max(0, Math.min(1, e)).toFixed(3));
-        } else {
-          var p = (r.top + r.height / 2 - vh / 2) / ((vh + r.height) / 2);
-          m.el.style.setProperty('--p', Math.max(-1, Math.min(1, p)).toFixed(4));
-        }
-      });
-    };
-    var move = function () {
-      if (!moving) { moving = true; window.requestAnimationFrame(place); }
-    };
-    var near = new IntersectionObserver(function (entries) {
-      entries.forEach(function (entry) {
-        movers.forEach(function (m) { if (m.box === entry.target) m.on = entry.isIntersecting; });
-      });
-      move();
-    }, { rootMargin: '25% 0px 25% 0px' });
-    movers.forEach(function (m) { near.observe(m.box); });
-    window.addEventListener('scroll', move, { passive: true });
-    window.addEventListener('resize', move);
   }
 
   // Home page hero: the photograph changes every few seconds. It stops while the pointer
@@ -209,17 +174,6 @@
       });
     }, { rootMargin: '0px 0px -6% 0px' });
     document.querySelectorAll('[data-count]').forEach(function (el) { counter.observe(el); });
-  }
-
-  // A soft light follows the pointer across the dark chapters.
-  if (!reduce && window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
-    document.querySelectorAll('.hm-chapter--dark').forEach(function (ch) {
-      ch.addEventListener('pointermove', function (e) {
-        var r = ch.getBoundingClientRect();
-        ch.style.setProperty('--mx', Math.round(e.clientX - r.left) + 'px');
-        ch.style.setProperty('--my', Math.round(e.clientY - r.top) + 'px');
-      });
-    });
   }
 
   // Card rails can be dragged sideways with a mouse.

@@ -150,10 +150,11 @@ html[data-header="plum"] .brand__logo, html[data-header="sage"] .brand__logo, ht
 /* Hero */
 .hm-hero { padding-block: 6px clamp(1.25rem, 2.6vw, 2rem); }
 /* The stage: a photograph edge to edge, the headline on its calm left side. */
-.hm-stage { --scrim: linear-gradient(90deg, rgba(252, 247, 249, .96) 0%, rgba(252, 247, 249, .9) 26%, rgba(252, 247, 249, .55) 44%, rgba(252, 247, 249, 0) 63%); position: relative; isolation: isolate; display: grid; align-items: center; min-height: clamp(30rem, 74vh, 45rem); margin-inline: 8px; padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(6rem, 10vw, 8.5rem); border-radius: 28px; overflow: hidden; background: var(--stone); }
-.hm-stage__slides { position: absolute; inset: 0; }
-.hm-stage__img { opacity: 0; transition: opacity 1.4s ease, scale 9s linear; }
-.hm-stage__img.is-on { opacity: 1; }
+.hm-stage { --scrim: linear-gradient(90deg, rgba(252, 247, 249, .96) 0%, rgba(252, 247, 249, .9) 26%, rgba(252, 247, 249, .55) 44%, rgba(252, 247, 249, 0) 63%); position: relative; isolation: isolate; display: grid; align-items: center; min-height: clamp(30rem, 74vh, 45rem); margin-inline: 8px; padding-block: clamp(2.5rem, 6vw, 4.5rem) clamp(6rem, 10vw, 8.5rem); border-radius: 28px; overflow: hidden; overflow: clip; background: var(--stone); }
+.hm-stage__slides { position: absolute; inset: 0; isolation: isolate; }
+/* The next photograph fades in on top; the one before stays solid underneath until it is covered, so the background never shows through. */
+.hm-stage__img { opacity: 0; transition: opacity 0s 1.4s, scale 0s 1.4s; }
+.hm-stage__img.is-on { z-index: 1; opacity: 1; transition: opacity 1.4s ease, scale 9s linear; }
 .hm-stage__copy { display: grid; gap: 1.15rem; max-width: min(37rem, 39vw); }
 .hm-stage .hm-display { font-size: clamp(2.6rem, 5.5vw, 4.5rem); }
 .hm-hero__lead { max-width: 47ch; font-size: clamp(1.0625rem, 1.3vw, 1.1875rem); line-height: 1.55; color: var(--ink); }
@@ -193,7 +194,7 @@ html[data-header="plum"] .brand__logo, html[data-header="sage"] .brand__logo, ht
 .hm-fine svg { flex: none; margin-top: .1rem; color: var(--mauve); }
 
 /* Chapters */
-.hm-chapter { position: relative; margin: 0 8px 12px; padding-block: clamp(3.5rem, 8vw, 6.5rem); border-radius: 28px; overflow: hidden; }
+.hm-chapter { position: relative; margin: 0 8px 12px; padding-block: clamp(3.5rem, 8vw, 6.5rem); border-radius: 28px; overflow: hidden; overflow: clip; }
 .hm-chapter--dark { --hm-muted: rgba(255, 255, 255, .84); color: #fff; }
 .hm-chapter--dark :focus-visible { outline-color: #fff; }
 .hm-chapter--dark .cite a { color: inherit; text-decoration: underline; }
@@ -550,19 +551,20 @@ html[data-header="plum"] .brand__logo, html[data-header="sage"] .brand__logo, ht
 .pg-top--photo .pg-top__grid { min-height: clamp(12.5rem, 23vw, 19.5rem); align-content: center; }
 .pg-top--photo .pg-top__copy { max-width: 35rem; }
 
-/* A soft light follows the pointer across the dark chapters (set by main.js). */
-.hm-chapter--dark::after { content: ""; position: absolute; inset: 0; background: radial-gradient(26rem circle at var(--mx, 50%) var(--my, 0%), rgba(255, 255, 255, .1), rgba(255, 255, 255, 0) 70%); opacity: 0; pointer-events: none; transition: opacity .5s; }
-@media (hover: hover) and (pointer: fine) { .js .hm-chapter--dark:hover::after { opacity: 1; } }
-
 @media (prefers-reduced-motion: no-preference) {
   /* Rise into view. Keep this list the same as RISE in main.js. */
   .js:not(.reveal-all) :is(.hm-stage__copy > *, .hm-tile, .hm-fine, .hm-head > *, .hm-rail__bar, .hm-rail > li, .hm-panel, .hm-photo, .hm-label, .hm-plate__cap > *, .hm-scene__body > .hm-h2, .hm-questions > li, .hm-ask__closing, .hm-finale__copy > *, .hm-arch, .pg-top__copy > *, .pg-top__grid > .pg-panel, .pg-top__grid > .pg-form, .pg-top__grid > .hm-actions, .pg-disc, .pg-concerns > li, .directory-tools, .pg-duo > .pg-panel, .pg-flow > .pg-fine, .pg-flow > .hm-actions, .pg-read__main > *, .pg-read__side > *, .pg-split > *, .pg-asks > li, .pg-steps > li, .pg-guides > li, .faq__item, .pg-top__more > .hm-h2, .sources__inner):not(.rv-done) { opacity: 0; translate: 0 1.75rem; }
   .js:not(.reveal-all) :is(.hm-stage__copy > *, .hm-tile, .hm-fine, .hm-head > *, .hm-rail__bar, .hm-rail > li, .hm-panel, .hm-photo, .hm-label, .hm-plate__cap > *, .hm-scene__body > .hm-h2, .hm-questions > li, .hm-ask__closing, .hm-finale__copy > *, .hm-arch, .pg-top__copy > *, .pg-top__grid > .pg-panel, .pg-top__grid > .pg-form, .pg-top__grid > .hm-actions, .pg-disc, .pg-concerns > li, .directory-tools, .pg-duo > .pg-panel, .pg-flow > .pg-fine, .pg-flow > .hm-actions, .pg-read__main > *, .pg-read__side > *, .pg-split > *, .pg-asks > li, .pg-steps > li, .pg-guides > li, .faq__item, .pg-top__more > .hm-h2, .sources__inner).is-in:not(.rv-done) { opacity: 1; translate: none; transition: opacity .7s ease var(--d, 0ms), translate .9s cubic-bezier(.2, .7, .2, 1) var(--d, 0ms); }
 
-  /* Drift with the page (main.js sets --p from -1 to 1, and --e from 0 to 1). */
-  .js [data-parallax] { transform: translate3d(0, calc(var(--p, 0) * -5%), 0) scale(1.12); will-change: transform; }
-  .js .hm-band__row { transform: translate3d(calc(-22vw + var(--p, 0) * 22vw), 0, 0); will-change: transform; }
-  .js [data-grow] { clip-path: inset(calc((1 - var(--e, 1)) * 9%) calc((1 - var(--e, 1)) * 7%) round 28px); }
+  /* Photographs drift a little inside their frames and the line of large type slides
+     sideways, in step with the page. The browser moves them itself as it scrolls (no script),
+     which keeps scrolling smooth; browsers that cannot do this show them still. */
+  @supports (animation-timeline: view()) {
+    .hm-media, .hm-arch, .hm-photo { view-timeline: --frame block; }
+    [data-parallax] { animation: drift linear both; animation-timeline: --frame; }
+    .hm-band { view-timeline: --band block; }
+    .hm-band__row { animation: slide linear both; animation-timeline: --band; }
+  }
   .js .hm-stage__img.is-on { scale: 1.06; }
 
   /* Peptide list: cards arrive one after another, and again when a filter brings them back. */
@@ -581,6 +583,8 @@ html[data-header="plum"] .brand__logo, html[data-header="sage"] .brand__logo, ht
   ::view-transition-old(root) { animation: page-out .22s ease both; }
   ::view-transition-new(root) { animation: page-in .5s cubic-bezier(.2, .7, .2, 1) both; }
 }
+@keyframes drift { from { transform: translate3d(0, -5%, 0) scale(1.12); } to { transform: translate3d(0, 5%, 0) scale(1.12); } }
+@keyframes slide { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-44vw, 0, 0); } }
 @keyframes pep-in { from { opacity: 0; translate: 0 14px; scale: .97; } }
 @keyframes page-out { to { opacity: 0; } }
 @keyframes page-in { from { opacity: 0; transform: translateY(16px); } }
