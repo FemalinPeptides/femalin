@@ -240,7 +240,9 @@ ${url ? `<link rel="canonical" href="${esc(url)}">` : ''}
 <meta property="og:description" content="${esc(description)}">
 ${url ? `<meta property="og:url" content="${esc(url)}">` : ''}
 <meta name="theme-color" content="#0C0A09">
-<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="96x96" href="/assets/img/favicon-96.png?v=2">
+<link rel="icon" type="image/png" sizes="192x192" href="/assets/img/favicon-192.png?v=2">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/css/styles.css">
