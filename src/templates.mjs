@@ -14,7 +14,7 @@ const { symptomEnding } = P;
 
 /** Pill button. `dark` is for buttons that sit on a dark chapter. */
 export function btn({ label, href, primary = false, dark = false }) {
-  const kind = dark ? (primary ? 'light' : 'glass') : primary ? 'mauve' : 'outline';
+  const kind = dark ? (primary ? 'gold' : 'glass') : primary ? 'solid' : 'outline';
   return `<a class="hm-btn hm-btn--${kind}" href="${esc(href)}">${esc(label)}</a>`;
 }
 
@@ -28,8 +28,10 @@ export function chip(labelKey, text) {
   return `<span class="chip chip--${l.key}">${icon(l.key, { size: 16 })}<span>${esc(text || l.name)}</span></span>`;
 }
 
-const logoImg = (cls = '') =>
-  `<img class="${cls}" src="/assets/img/logo.png" width="691" height="519" alt="Femalin Peptides">`;
+/** The logo. Small copies are offered so it stays crisp at header size; `shown` is roughly
+    how wide it is drawn, in CSS pixels. */
+const logoImg = (cls = '', shown = 96) =>
+  `<img class="${cls}" src="/assets/img/logo.png" srcset="/assets/img/logo-120.png 120w, /assets/img/logo-240.png 240w, /assets/img/logo.png 691w" sizes="${shown}px" width="691" height="519" alt="Femalin Peptides">`;
 
 function breadcrumb(trail) {
   return `<nav class="breadcrumb" aria-label="Breadcrumb"><ol>${trail
@@ -110,6 +112,12 @@ function photoImg(key, { cls = '', lazy = true, move = true, arch = false, decor
   } style="--pos:${arch ? ph.arch : ph.pos}"${move ? ' data-parallax' : ''}>`;
 }
 
+/** The picture on the right of a large home page tile; decorative, so no alt text. */
+const tileImg = (key) => {
+  const ph = photos[key];
+  return `<img class="hm-tile__img" src="/assets/img/photos/${ph.file}" width="${ph.w || PHOTO_W}" height="${ph.h || PHOTO_H}" alt="" style="--pos:${ph.pos}">`;
+};
+
 /** A photograph laid edge to edge behind whatever else is in its chapter. */
 const media = (key, opts = {}) =>
   `<div class="hm-media${opts.wrap ? ' ' + opts.wrap : ''}">${photoImg(key, opts)}</div>`;
@@ -128,13 +136,14 @@ const archPhoto = (key, { cls = '', decor = false } = {}) =>
   `<figure class="hm-arch${cls ? ' ' + cls : ''}">${photoImg(key, { arch: true, decor })}</figure>`;
 
 /** People pictures for the closing chapter of pages that come in sets. */
-const CLOSERS = ['morningCup', 'portraitCream', 'friendsWalk', 'conversation', 'portraitPlum', 'friendsFour'];
+const CLOSERS = ['eveningTea', 'portraitBrunette', 'friendsThree', 'conversation', 'portraitRedhead', 'friendsFour'];
 
-const DARK_TONES = new Set(['plum', 'sage', 'mauve']);
+const DARK_TONES = new Set(['black', 'wine']);
 
 /** The coloured chapter that opens every inner page: breadcrumb, headline, lead, and
     optionally something beside the copy (`aside`) or below it in the same chapter (`after`).
-    `photo` lays a photograph behind the headline; pick one whose subject sits on the right. */
+    `photo` lays a photograph behind the headline; pick one whose subject sits on the right,
+    and give a dark photograph the black tone and the white-background one the white tone. */
 function pageTop({ tone: t, crumbs, tag = '', heading, lead = '', extra = '', aside = '', after = '', grid = '', inline = false, photo = '' }) {
   const gridCls = ['pg-top__grid', aside ? 'pg-top__grid--aside' : '', grid].filter(Boolean).join(' ');
   const cls = [
@@ -163,10 +172,10 @@ function pageTop({ tone: t, crumbs, tag = '', heading, lead = '', extra = '', as
 </section>`;
 }
 
-/** The closing chapter: a next step and alternatives. Normally mauve, beside a photograph
+/** The closing chapter: a next step and alternatives. Normally deep red, beside a photograph
     in an arched window; `wide` lays the words over a full-width photograph instead.
     `heading` is HTML. */
-function finale({ id, heading, body, ctas, photo = 'portraitPlum', big = false, wide = false }) {
+function finale({ id, heading, body, ctas, photo = 'portraitRedhead', big = false, wide = false }) {
   const copy = `<h2 id="${id}" class="hm-h2${big ? '' : ' hm-h2--sm'}">${heading}</h2>
       ${body ? `<p class="hm-lead">${esc(body)}</p>` : ''}
       ${ctaRow(ctas, { dark: true })}`;
@@ -178,7 +187,7 @@ function finale({ id, heading, body, ctas, photo = 'portraitPlum', big = false, 
   </div>
 </section>`;
   }
-  return `<section class="hm-chapter hm-chapter--mauve hm-chapter--dark" data-tone="mauve" aria-labelledby="${id}">
+  return `<section class="hm-chapter hm-chapter--wine hm-chapter--dark" data-tone="wine" aria-labelledby="${id}">
   <div class="hm-wrap hm-finale${big ? ' hm-finale--big' : ''}">
     <div class="hm-finale__copy">
       ${copy}
@@ -230,7 +239,7 @@ ${url ? `<link rel="canonical" href="${esc(url)}">` : ''}
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 ${url ? `<meta property="og:url" content="${esc(url)}">` : ''}
-<meta name="theme-color" content="#87537F">
+<meta name="theme-color" content="#0C0A09">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/img/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/figtree-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -242,7 +251,7 @@ ${url ? `<meta property="og:url" content="${esc(url)}">` : ''}
 ${promo ? `<aside class="promo" aria-label="Femalin Peptides"><p class="promo__text">${esc(promo)}</p><a class="promo__cta" href="/symptoms/">Find your symptoms <span aria-hidden="true">→</span></a></aside>` : ''}
 <header class="site-header">
   <div class="site-header__inner">
-    <a class="brand" href="/" aria-label="Femalin Peptides — home"><img class="brand__logo" src="/assets/img/wordmark.png" width="656" height="194" alt="Femalin Peptides"></a>
+    <a class="brand" href="/" aria-label="Femalin Peptides — home">${logoImg('brand__logo')}</a>
     <div class="site-header__tools">
       <a class="header-cta" href="/contact/">Contact</a>
       <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
@@ -264,7 +273,7 @@ ${body}
   <div class="wrap">
     <div class="site-footer__top">
       <div class="site-footer__brand">
-        <a class="footer__brand" href="/" aria-label="Femalin Peptides — home">${logoImg('footer__logo')}</a>
+        <a class="footer__brand" href="/" aria-label="Femalin Peptides — home">${logoImg('footer__logo', 140)}</a>
         <p class="footer-tag">${esc(site.name)}. <span>${esc(site.tagline)}</span></p>
       </div>
       <nav aria-label="Footer"><ul class="footer-links">${footerLinks
@@ -337,7 +346,7 @@ export function homePage() {
     .join('\n        ');
 
   // Hero photographs: the first is in the page, the others are added by main.js.
-  const slides = ['friendsWalk', 'portraitCream'];
+  const slides = ['friendsThree', 'portraitBrunette'];
   const laterSlides = slides.slice(1).map((k) => ({
     src: `/assets/img/photos/${photos[k].file}`,
     alt: photos[k].alt,
@@ -375,14 +384,14 @@ export function homePage() {
   </div>
   <div class="hm-wrap hm-wrap--wide">
     <div class="hm-bento">
-      <a class="hm-tile hm-tile--lg hm-tile--plum" href="/symptoms/">
-        <img class="hm-tile__img" src="/assets/img/photos/community.webp" width="996" height="1170" alt="">
+      <a class="hm-tile hm-tile--lg hm-tile--black" href="/symptoms/">
+        ${tileImg('community')}
         <span class="hm-tile__title">${tone('Find your symptoms', 'symptoms')}</span>
         <span class="hm-tile__sub"><span data-count>${symptoms.length}</span> concerns to explore</span>
         ${go}
       </a>
-      <a class="hm-tile hm-tile--lg hm-tile--stone" href="/peptides/">
-        <img class="hm-tile__img" src="/assets/img/photos/vials.webp" width="1170" height="730" alt="">
+      <a class="hm-tile hm-tile--lg hm-tile--wine" href="/peptides/">
+        ${tileImg('vialsTrio')}
         <span class="hm-tile__title">${tone('View the peptide list', 'peptide list')}</span>
         <span class="hm-tile__sub"><span data-count>${peptides.length}</span> profiles, A–Z</span>
         ${go}
@@ -395,7 +404,7 @@ export function homePage() {
 
 <div class="hm-band" aria-hidden="true"><p class="hm-band__row">${bandRow}</p></div>
 
-<section class="hm-chapter hm-chapter--plum hm-chapter--dark hm-spot" data-tone="plum" aria-labelledby="paths-h">
+<section class="hm-chapter hm-chapter--black hm-chapter--dark hm-spot" data-tone="black" aria-labelledby="paths-h">
   <div class="hm-wrap hm-head hm-head--center hm-spot__head">
     <h2 id="paths-h" class="hm-h2 hm-h2--xl">${tone(h.paths.heading, 'find your peptides.')}</h2>
     <p class="hm-lead">${esc(h.paths.body)}</p>
@@ -417,7 +426,7 @@ export function homePage() {
   <p class="hm-wrap hm-fine hm-spot__fine">${icon('info', { size: 16 })}<span>${esc(symptomIntro.note)}</span></p>
 </section>
 
-<section class="hm-chapter hm-chapter--stone hm-spot hm-spot--side" data-tone="stone" aria-labelledby="lookup-h">
+<section class="hm-chapter hm-chapter--white hm-spot hm-spot--side" data-tone="white" aria-labelledby="lookup-h">
   <div class="hm-wrap hm-head hm-spot__head">
     <h2 id="lookup-h" class="hm-h2 hm-h2--xl">${tone(h.paths.b.heading, 'peptide in mind?')}</h2>
     <p class="hm-lead">${esc(h.paths.b.body)}</p>
@@ -425,7 +434,7 @@ export function homePage() {
       <label for="home-q">${esc(P.peptidesIndex.searchLabel)}</label>
       <div class="hm-search__row">
         <div class="hm-search__field">${icon('search', { size: 20 })}<input id="home-q" name="q" type="search" autocomplete="off" placeholder="e.g. GHK-Cu, PT-141, TA-1"></div>
-        <button class="hm-btn hm-btn--mauve" type="submit">Search</button>
+        <button class="hm-btn hm-btn--solid" type="submit">Search</button>
       </div>
     </form>
     <div class="hm-actions"><a class="hm-btn hm-btn--outline" href="${h.paths.b.href}">${esc(h.paths.b.cta)}</a></div>
@@ -443,17 +452,17 @@ export function homePage() {
   <p class="hm-wrap hm-fine hm-spot__fine">${icon('info', { size: 16 })}<span>${esc(LIBRARY_NOTE)}</span></p>
 </section>
 
-${plate('morningCup', {
+${plate('eveningTea', {
   caption: `<p class="hm-plate__line">${tone(h.hero.brandLine, 'A woman’s perspective.')}</p>
     ${ctaRow([{ label: 'About Femalin', href: '/about/', primary: true }, { label: 'Evidence and safety', href: '/evidence-safety/' }], { dark: true })}`,
   center: true,
 })}
 
-<section class="hm-chapter hm-chapter--sage hm-chapter--dark" data-tone="sage" aria-labelledby="science-h">
+<section class="hm-chapter hm-chapter--ivory" data-tone="ivory" aria-labelledby="science-h">
   <div class="hm-wrap hm-head hm-head--center">
     <h2 id="science-h" class="hm-h2">${tone(h.science.heading, 'of the science')}</h2>
     <p class="hm-lead">${rich(h.science.body, ctx)}</p>
-    <div class="hm-actions"><a class="hm-btn hm-btn--light" href="${h.science.href}">${esc(h.science.cta)}</a></div>
+    <div class="hm-actions"><a class="hm-btn hm-btn--solid" href="${h.science.href}">${esc(h.science.cta)}</a></div>
   </div>
   <div class="hm-wrap">
     <ul class="hm-labels" aria-label="The four evidence labels">
@@ -478,7 +487,7 @@ ${finale({
   heading: tone(h.bottom.heading, 'starts with a question.'),
   body: h.bottom.body,
   big: true,
-  photo: 'portraitPlum',
+  photo: 'portraitRedhead',
   ctas: [
     { label: 'Explore symptoms', href: '/symptoms/', primary: true },
     { label: 'Browse all peptides', href: '/peptides/' },
@@ -494,9 +503,9 @@ ${sourcesSection(ctx)}`;
 export function symptomsIndexPage() {
   const body = `
 ${pageTop({
-  tone: 'plum',
+  tone: 'black',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'Symptoms' }],
-  photo: 'portraitPlum',
+  photo: 'portraitRedhead',
   heading: tone(symptomIntro.heading, 'find your peptides.'),
   lead: `<p class="hm-lead">${esc(symptomIntro.body)}</p>`,
   extra: `<p class="pg-note">${icon('info', { size: 18 })}<span>${esc(symptomIntro.note)}</span></p>`,
@@ -531,7 +540,7 @@ export function symptomPage(s, i = 0) {
     .join('');
   const body = `
 ${pageTop({
-  tone: 'plum',
+  tone: 'black',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'Symptoms', href: '/symptoms/' }, { label: s.concern }],
   tag: `<p class="pg-tag">${icon(s.icon, { size: 18 })}<span>${esc(s.concern)}</span></p>`,
   heading: autoTone(s.heading),
@@ -541,7 +550,7 @@ ${pageTop({
 <section class="hm-chapter hm-chapter--plain">
   <div class="hm-wrap pg-flow">
     <div class="pg-duo${s.ask ? '' : ' pg-duo--single'}">
-      <article class="pg-panel pg-panel--stone">
+      <article class="pg-panel pg-panel--ivory">
         <div class="pg-panel__text">
           <h2 class="h-small">Relevant reading</h2>
           <p>${reading.html}</p>
@@ -550,7 +559,7 @@ ${pageTop({
       </article>
       ${
         s.ask
-          ? `<article class="pg-panel pg-panel--lilac">
+          ? `<article class="pg-panel pg-panel--gold">
         <h2 class="h-small">Ask your clinician</h2>
         <ul class="check-list">${s.ask.map((q) => `<li>${icon('check', { size: 18 })}<span>${esc(q)}</span></li>`).join('')}</ul>
       </article>`
@@ -610,7 +619,7 @@ export function peptidesIndexPage() {
 
   const body = `
 ${pageTop({
-  tone: 'stone',
+  tone: 'white',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'List of peptides' }],
   heading: tone(d.heading, 'peptides'),
   inline: true,
@@ -648,7 +657,7 @@ ${pageTop({
       <h2 class="h-small">${esc(d.empty.heading)}</h2>
       <p>${esc(d.empty.body)}</p>
       <div class="hm-actions">
-        <button type="button" class="hm-btn hm-btn--mauve" data-reset>Clear filters</button>
+        <button type="button" class="hm-btn hm-btn--solid" data-reset>Clear filters</button>
         <a class="hm-btn hm-btn--outline" href="/peptides/" data-reset>Browse all peptides</a>
         <a class="hm-btn hm-btn--outline" href="/symptoms/">Explore symptoms instead</a>
       </div>
@@ -657,7 +666,7 @@ ${pageTop({
       <h2 class="h-small">${esc(d.noOption.heading)}</h2>
       <p>${esc(d.noOption.body)}</p>
       <div class="hm-actions">
-        <a class="hm-btn hm-btn--mauve" href="/symptoms/">Explore related concerns</a>
+        <a class="hm-btn hm-btn--solid" href="/symptoms/">Explore related concerns</a>
         <a class="hm-btn hm-btn--outline" href="/evidence-safety/">Learn how evidence is assessed</a>
         <button type="button" class="hm-btn hm-btn--outline" data-reset>Clear filters</button>
       </div>
@@ -665,10 +674,10 @@ ${pageTop({
   </div>
 </section>
 
-<section class="hm-chapter hm-chapter--sage hm-chapter--dark" data-tone="sage" aria-labelledby="legend-h">
+<section class="hm-chapter hm-chapter--ivory" data-tone="ivory" aria-labelledby="legend-h">
   <div class="hm-wrap hm-head hm-head--center">
     <h2 id="legend-h" class="hm-h2 hm-h2--sm">${tone('Evidence labels', 'labels')}</h2>
-    <div class="hm-actions"><a class="hm-btn hm-btn--light" href="/evidence-safety/#labels">Read the full label definitions</a></div>
+    <div class="hm-actions"><a class="hm-btn hm-btn--solid" href="/evidence-safety/#labels">Read the full label definitions</a></div>
   </div>
   <div class="hm-wrap">
     <ul class="hm-labels" aria-labelledby="legend-h">
@@ -688,7 +697,7 @@ ${finale({
     { label: 'Find your symptoms', href: '/symptoms/', primary: true },
     { label: 'Understand evidence and safety', href: '/evidence-safety/' },
   ],
-  photo: 'kit',
+  photo: 'vialsTrio',
 })}`;
   return page('/peptides/', d.title, d.description, body);
 }
@@ -721,12 +730,12 @@ export function profilePage(p) {
     : p.links;
 
   const official = p.official
-    ? `<aside class="pg-panel pg-panel--stone official">${icon('doc', { size: 26 })}<div><h2 class="h-small">Official product information</h2><p>Read the applicable patient and prescribing information beside this profile.</p><a class="text-link" href="${esc(
+    ? `<aside class="pg-panel pg-panel--ivory official">${icon('doc', { size: 26 })}<div><h2 class="h-small">Official product information</h2><p>Read the applicable patient and prescribing information beside this profile.</p><a class="text-link" href="${esc(
         (ctx.cites.add(p.official.source), '#src-' + p.official.source)
       )}">${esc(p.official.label)} ${icon('arrow', { size: 18 })}</a></div></aside>`
     : '';
   const relatedBox = related.length
-    ? `<div class="pg-panel pg-panel--lilac related"><h2 class="h-small">${
+    ? `<div class="pg-panel pg-panel--gold related"><h2 class="h-small">${
         related.length > 1 ? 'Related concerns' : concerns.length ? 'Related concern' : 'Related reading'
       }</h2><ul class="pill-list">${related
         .map((r) => `<li><a class="pill" href="${esc(r.href)}">${esc(r.label)}</a></li>`)
@@ -736,7 +745,7 @@ export function profilePage(p) {
 
   const body = `
 ${pageTop({
-  tone: 'stone',
+  tone: 'ivory',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'List of peptides', href: '/peptides/', listLink: true }, { label: p.aka || p.name }],
   tag: `<div class="profile-meta">${chip(p.labelKey, p.labelText)}</div>`,
   heading: autoTone(p.lead),
@@ -783,9 +792,9 @@ ${
         heading: tone(P.experimentalEnding.heading, 'without choosing a treatment.'),
         body: P.experimentalEnding.body,
         ctas: endingLinks,
-        photo: 'glassMark',
+        photo: 'goldMark',
       })
-    : universalEnding(`/peptides/${p.slug}/`, 'glassMark')
+    : universalEnding(`/peptides/${p.slug}/`, 'goldMark')
 }
 ${sourcesSection(ctx, p.official ? [p.official.source] : [])}`;
   return page(
@@ -803,7 +812,7 @@ export function evidencePage() {
   const e = P.evidence;
   const body = `
 ${pageTop({
-  tone: 'sage',
+  tone: 'ivory',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'Evidence and safety' }],
   heading: tone(e.heading, 'actually supports.'),
   lead: `<p class="hm-lead">${rich(e.lead, ctx)}</p>`,
@@ -826,7 +835,7 @@ ${pageTop({
 
 ${plate('conversation', { short: true })}
 
-<section class="hm-chapter hm-chapter--stone" data-tone="stone" aria-labelledby="clin-h">
+<section class="hm-chapter hm-chapter--champagne" data-tone="champagne" aria-labelledby="clin-h">
   <div class="hm-wrap">
     <h2 id="clin-h" class="hm-h2 hm-h2--sm">${tone(e.questionsHeading, 'your clinician')}</h2>
     <ul class="pg-asks">
@@ -835,7 +844,7 @@ ${plate('conversation', { short: true })}
   </div>
 </section>
 
-${finale({ id: 'ev-end-h', heading: tone(e.bottom.heading, 'beside the question.'), body: e.bottom.body, ctas: e.bottom.ctas, photo: 'portraitCream' })}
+${finale({ id: 'ev-end-h', heading: tone(e.bottom.heading, 'beside the question.'), body: e.bottom.body, ctas: e.bottom.ctas, photo: 'portraitBrunette' })}
 ${sourcesSection(ctx)}`;
   return page('/evidence-safety/', e.title, e.description, body);
 }
@@ -846,12 +855,12 @@ export function aboutPage() {
   const a = P.about;
   const body = `
 ${pageTop({
-  tone: 'stone',
+  tone: 'ivory',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'About Femalin' }],
   heading: tone(a.heading, 'at the centre of the conversation.'),
   lead: a.body.map((t) => `<p class="hm-lead">${esc(t)}</p>`).join('\n        '),
   extra: ctaRow(a.ctas),
-  aside: `<figure class="hm-arch hm-arch--lg"><img src="/assets/img/photos/community.webp" width="996" height="1170" alt="Women chatting and laughing at a Femalin Peptides community event" style="--pos:50% 30%" data-parallax></figure>`,
+  aside: archPhoto('community', { cls: 'hm-arch--lg' }),
 })}
 ${plate('giftBox')}`;
   return page('/about/', a.title, a.description, body);
@@ -861,9 +870,9 @@ export function howToPage() {
   const h = P.howTo;
   const body = `
 ${pageTop({
-  tone: 'lilac',
+  tone: 'black',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'How to explore' }],
-  photo: 'glassMark',
+  photo: 'goldMark',
   heading: tone(h.heading, 'wherever you begin.'),
   after: `<div class="hm-wrap pg-top__more pg-flow">
     <ol class="pg-steps">
@@ -871,10 +880,10 @@ ${pageTop({
         .map((s, i) => `<li><span class="hm-q__n" aria-hidden="true">Step ${pad2(i + 1)}</span><div><h2>${esc(s.title)}</h2><p>${esc(s.body)}</p></div></li>`)
         .join('\n      ')}
     </ol>
-    ${ctaRow([...h.ctas, { label: 'Contact Femalin', href: '/contact/' }])}
+    ${ctaRow([...h.ctas, { label: 'Contact Femalin', href: '/contact/' }], { dark: true })}
   </div>`,
 })}
-${plate('friendsWalk', { short: true })}`;
+${plate('friendsThree', { short: true })}`;
   return page('/how-to-explore/', h.title, h.description, body);
 }
 
@@ -894,7 +903,7 @@ export function contactPage() {
       : '';
   const body = `
 ${pageTop({
-  tone: 'lilac',
+  tone: 'champagne',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'Contact Femalin' }],
   grid: 'pg-top__grid--contact',
   heading: tone(c.heading, 'like to know?'),
@@ -921,12 +930,12 @@ ${pageTop({
           <div class="field field--hp" aria-hidden="true"><label for="f-web">Leave this field empty</label><input id="f-web" name="website" type="text" tabindex="-1" autocomplete="off"></div>
           <div class="field field--check"><input id="f-consent" name="consent" type="checkbox" required><label for="f-consent">${consent}</label></div>
           <p class="field__error" id="field-error" role="alert" hidden></p>
-          <button class="hm-btn hm-btn--mauve" type="submit" id="submit-btn">${esc(c.submit)}</button>
+          <button class="hm-btn hm-btn--solid" type="submit" id="submit-btn">${esc(c.submit)}</button>
         </form>
       </div>
       ${ctaRow(c.ctas.map((l) => ({ ...l, primary: false })))}`,
 })}
-${plate('boxEucalyptus', { short: true })}`;
+${plate('boxBlossom', { short: true })}`;
   return page('/contact/', c.title, c.description, body);
 }
 
@@ -946,7 +955,7 @@ export function faqPage() {
     .join('\n          ');
   const body = `
 ${pageTop({
-  tone: 'lilac',
+  tone: 'champagne',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'FAQs' }],
   grid: 'pg-top__grid--faq',
   heading: tone(f.heading, 'questions'),
@@ -957,7 +966,7 @@ ${pageTop({
         ${ctaRow(f.ctas)}
       </div>`,
 })}
-${plate('portraitCream', { short: true })}
+${plate('portraitBrunette', { short: true })}
 ${sourcesSection(ctx)}`;
   return page('/faqs/', f.title, f.description, body);
 }
@@ -968,9 +977,9 @@ export function learnIndexPage() {
   const l = P.learnIndex;
   const body = `
 ${pageTop({
-  tone: 'lilac',
+  tone: 'black',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'Learning centre' }],
-  photo: 'glassMark',
+  photo: 'goldMark',
   heading: tone(l.heading, 'begin here.'),
   lead: `<p class="hm-lead">${esc(l.lead)}</p>`,
   after: `<div class="hm-wrap pg-top__more pg-flow">
@@ -986,10 +995,10 @@ ${pageTop({
         )
         .join('\n      ')}
     </ul>
-    ${ctaRow(l.ctas)}
+    ${ctaRow(l.ctas, { dark: true })}
   </div>`,
 })}
-${plate('morningCup', { short: true })}`;
+${plate('eveningTea', { short: true })}`;
   return page('/learn/', l.title, l.description, body);
 }
 
@@ -997,10 +1006,10 @@ export function articlePage(a, i = 0) {
   const ctx = newCtx();
   const body = `
 ${pageTop({
-  tone: 'lilac',
+  tone: 'black',
   crumbs: [{ label: 'Home', href: '/' }, { label: 'Learning centre', href: '/learn/' }, { label: a.short }],
   tag: `<p class="pg-tag">${esc(a.short)}</p>`,
-  photo: 'glassMark',
+  photo: 'goldMark',
   heading: autoTone(a.heading),
 })}
 <section class="hm-chapter hm-chapter--plain">
@@ -1011,7 +1020,7 @@ ${pageTop({
       <p class="pg-fine">${icon('info', { size: 18 })}<span>${reviewLine()} Educational information only.</span></p>
     </div>
     <nav class="pg-read__side" aria-label="More reading">
-      <div class="pg-panel pg-panel--stone back-links">
+      <div class="pg-panel pg-panel--ivory back-links">
         <a class="text-link text-link--back" href="/learn/">${icon('back', { size: 18 })} Back to the learning centre</a>
         <a class="text-link" href="/peptides/">Browse the full peptide library ${icon('arrow', { size: 18 })}</a>
       </div>
@@ -1027,7 +1036,7 @@ ${sourcesSection(ctx)}`;
 
 /** A single centred chapter, for the pages that only point somewhere else. */
 const soloChapter = ({ tag = '', heading, body, ctas }) => `
-<section class="hm-chapter hm-chapter--mauve hm-chapter--dark pg-top pg-solo" data-tone="mauve">
+<section class="hm-chapter hm-chapter--wine hm-chapter--dark pg-top pg-solo" data-tone="wine">
   <div class="hm-wrap hm-head hm-head--center">
     ${tag ? `<p class="pg-tag">${esc(tag)}</p>` : ''}
     <h1 class="pg-h1">${heading}</h1>
