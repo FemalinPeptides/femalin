@@ -743,7 +743,7 @@ main { position: relative; z-index: 1; display: flow-root; background: var(--pap
 .footer-links a { display: inline-block; padding: .4rem 0; font-size: 1.0625rem; }
 .site-footer__legal { margin-top: 1.5rem; max-width: 80ch; font-size: .875rem; color: rgba(255, 255, 255, .7); }
 .site-footer__copy { margin-top: .75rem; font-size: .8125rem; color: rgba(255, 255, 255, .62); }
-.site-footer__mark { width: min(1320px, 96%); aspect-ratio: 656 / 152; margin: clamp(2rem, 5vw, 3.5rem) auto 0; background: linear-gradient(180deg, rgba(227, 190, 98, .34) 0%, rgba(227, 190, 98, .05) 100%); -webkit-mask: url("/assets/img/wordmark.png") top center / 100% auto no-repeat; mask: url("/assets/img/wordmark.png") top center / 100% auto no-repeat; }
+.site-footer__mark { width: min(1320px, 96%); aspect-ratio: 656 / 152; margin: clamp(2rem, 5vw, 3.5rem) auto 0; background: linear-gradient(180deg, rgba(227, 190, 98, .34) 0%, rgba(227, 190, 98, .05) 100%); -webkit-mask: url("/assets/img/wordmark.svg") top center / 100% auto no-repeat; mask: url("/assets/img/wordmark.svg") top center / 100% auto no-repeat; }
 
 /* ---------- Responsive (inner pages) ---------- */
 @media (max-width: 1080px) {
