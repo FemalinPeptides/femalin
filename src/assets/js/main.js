@@ -1,6 +1,6 @@
 // Site-wide behaviour: mobile menu, the colour-matching header, movement (pieces that rise
 // into view, the home page slideshow, counts, draggable card rails) and the "return to the
-// peptide list" state. Photographs that drift with the page are done in styles.css alone.
+// peptide list" state.
 (function () {
   // Tells the page this script is running; without it, everything is shown at once.
   window.FEMALIN_READY = true;
@@ -59,7 +59,7 @@
 
   // Pieces rise into place as they come into view. The same list is in styles.css,
   // which keeps them out of sight until this script brings them in.
-  var RISE = '.hm-stage__copy > *, .hm-tile, .hm-fine, .hm-head > *, .hm-rail__bar, .hm-rail > li, .hm-panel, .hm-photo, .hm-label, .hm-plate__cap > *, .hm-scene__body > .hm-h2, .hm-questions > li, .hm-ask__closing, .hm-finale__copy > *, .hm-arch, .pg-top__copy > *, .pg-top__grid > .pg-panel, .pg-top__grid > .pg-form, .pg-top__grid > .hm-actions, .pg-disc, .pg-concerns > li, .directory-tools, .pg-duo > .pg-panel, .pg-flow > .pg-fine, .pg-flow > .hm-actions, .pg-read__main > *, .pg-read__side > *, .pg-split > *, .pg-asks > li, .pg-steps > li, .pg-guides > li, .faq__item, .pg-top__more > .hm-h2, .sources__inner';
+  var RISE = '.hm-fine, .hm-head > *, .hm-rail__bar, .hm-rail > li, .hm-panel, .hm-photo, .hm-label, .hm-plate__cap > *, .hm-scene__body > .hm-h2, .hm-questions > li, .hm-ask__closing, .hm-finale__copy > *, .hm-arch, .pg-top__grid > .pg-panel, .pg-top__grid > .pg-form, .pg-top__grid > .hm-actions, .pg-disc, .pg-concerns > li, .directory-tools, .pg-duo > .pg-panel, .pg-flow > .pg-fine, .pg-flow > .hm-actions, .pg-read__main > *, .pg-read__side > *, .pg-split > *, .pg-asks > li, .pg-steps > li, .pg-guides > li, .faq__item, .pg-top__more > .hm-h2, .sources__inner';
   if (hasIO && !reduce) {
     var riser = new IntersectionObserver(function (entries) {
       var n = 0;
@@ -67,15 +67,15 @@
         if (!entry.isIntersecting) return;
         var el = entry.target;
         riser.unobserve(el);
-        var delay = Math.min(n++, 8) * 70;
+        var delay = Math.min(n++, 6) * 40;
         el.style.setProperty('--d', delay + 'ms');
         el.classList.add('is-in');
         window.setTimeout(function () {
           el.classList.add('rv-done');
           el.style.removeProperty('--d');
-        }, delay + 1000);
+        }, delay + 650);
       });
-    }, { rootMargin: '0px 0px -6% 0px' });
+    }, { rootMargin: '0px 0px 10% 0px' });
     document.querySelectorAll(RISE).forEach(function (el) { riser.observe(el); });
   } else {
     root.classList.add('reveal-all');
@@ -106,6 +106,7 @@
         img.decoding = 'async';
         img.style.setProperty('--pos', s.pos);
         img.setAttribute('aria-hidden', 'true');
+        if (s.srcset) { img.sizes = s.sizes; img.srcset = s.srcset; }
         img.src = s.src;
         frame.appendChild(img);
         imgs.push(img);

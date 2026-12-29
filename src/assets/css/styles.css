@@ -97,12 +97,12 @@ main:focus { outline: none; }
 .promo :focus-visible { outline-color: #fff; }
 
 /* The header takes on the colour of the chapter beneath it (set by main.js). */
-.site-header { --hd-bg: rgba(255, 255, 255, .92); --hd-ink: var(--ink); --hd-cta-bg: var(--red); --hd-cta-ink: #fff; position: sticky; top: 0; z-index: 50; background: var(--hd-bg); color: var(--hd-ink); border-radius: 0 0 24px 24px; -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); transition: background-color .35s ease, color .35s ease; }
-html[data-header="ivory"] .site-header { --hd-bg: rgba(250, 245, 236, .92); }
-html[data-header="champagne"] .site-header { --hd-bg: rgba(250, 243, 224, .92); }
-html[data-header="black"] .site-header { --hd-bg: rgba(14, 11, 9, .9); --hd-ink: #fff; --hd-cta-bg: var(--red-bright); }
-html[data-header="wine"] .site-header { --hd-bg: rgba(74, 9, 16, .92); --hd-ink: #fff; --hd-cta-bg: #fff; --hd-cta-ink: var(--red-deep); }
-html[data-header="photo"] .site-header { --hd-bg: rgba(12, 10, 9, .8); --hd-ink: #fff; --hd-cta-bg: var(--red-bright); }
+.site-header { --hd-bg: rgba(255, 255, 255, .97); --hd-ink: var(--ink); --hd-cta-bg: var(--red); --hd-cta-ink: #fff; position: sticky; top: 0; z-index: 50; background: var(--hd-bg); color: var(--hd-ink); border-radius: 0 0 24px 24px; transition: background-color .35s ease, color .35s ease; }
+html[data-header="ivory"] .site-header { --hd-bg: rgba(250, 245, 236, .97); }
+html[data-header="champagne"] .site-header { --hd-bg: rgba(250, 243, 224, .97); }
+html[data-header="black"] .site-header { --hd-bg: rgba(14, 11, 9, .96); --hd-ink: #fff; --hd-cta-bg: var(--red-bright); }
+html[data-header="wine"] .site-header { --hd-bg: rgba(74, 9, 16, .97); --hd-ink: #fff; --hd-cta-bg: #fff; --hd-cta-ink: var(--red-deep); }
+html[data-header="photo"] .site-header { --hd-bg: rgba(12, 10, 9, .93); --hd-ink: #fff; --hd-cta-bg: var(--red-bright); }
 .site-header :focus-visible { outline-color: currentColor; }
 .site-header__inner { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 5.75rem; max-width: 1400px; margin-inline: auto; padding-inline: clamp(1rem, 3.4vw, 2.5rem); }
 .brand { display: block; line-height: 0; border-radius: 8px; }
@@ -172,7 +172,7 @@ html[data-header="black"] .brand__logo, html[data-header="wine"] .brand__logo, h
 .hm-stage__copy { display: grid; gap: 1.15rem; max-width: min(37rem, 39vw); }
 .hm-stage .hm-display { font-size: clamp(2.6rem, 5.5vw, 4.5rem); }
 .hm-hero__lead { max-width: 47ch; font-size: clamp(1.0625rem, 1.3vw, 1.1875rem); line-height: 1.55; color: rgba(255, 255, 255, .9); }
-.hm-stage__ctrl { position: absolute; right: clamp(1rem, 2.6vw, 2rem); bottom: clamp(5.25rem, 9vw, 7.25rem); display: flex; align-items: center; gap: .1rem; padding: .25rem .45rem .25rem .3rem; border-radius: 999px; background: rgba(20, 17, 15, .5); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.hm-stage__ctrl { position: absolute; right: clamp(1rem, 2.6vw, 2rem); bottom: clamp(5.25rem, 9vw, 7.25rem); display: flex; align-items: center; gap: .1rem; padding: .25rem .45rem .25rem .3rem; border-radius: 999px; background: rgba(20, 17, 15, .5); }
 .hm-stage__ctrl :focus-visible { outline-color: #fff; outline-offset: 0; }
 .hm-stage__pause { display: grid; place-items: center; width: 2rem; height: 2rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; cursor: pointer; }
 .hm-stage__pause .icon + .icon, .hm-stage__pause.is-paused .icon:first-child { display: none; }
@@ -233,7 +233,7 @@ html[data-header="black"] .brand__logo, html[data-header="wine"] .brand__logo, h
 .hm-btn--accent:hover { background: #fff; color: var(--ink); }
 .hm-btn--gold { background: linear-gradient(180deg, #F0D488 0%, #D2A645 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5); color: var(--ink); }
 .hm-btn--gold:hover { background: #fff; color: var(--ink); }
-.hm-btn--glass { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .38); color: #fff; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.hm-btn--glass { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .38); color: #fff; }
 .hm-btn--glass:hover { background: rgba(255, 255, 255, .22); color: #fff; }
 .hm-btn--solid { background: var(--ink); color: #fff; }
 .hm-btn--solid:hover { background: var(--red); color: #fff; }
@@ -611,8 +611,8 @@ html[data-header="black"] .brand__logo, html[data-header="wine"] .brand__logo, h
 .hm-scene__body { display: grid; gap: clamp(1.25rem, 2.6vw, 2rem); }
 .hm-scene .hm-h2 .hm-accent { display: block; }
 .hm-questions.hm-questions--glass { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.hm-questions.hm-questions--glass li { min-height: 11.5rem; background: rgba(255, 255, 255, .1); border: 1px solid rgba(227, 190, 98, .38); color: #fff; -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); transition: background-color .3s, transform .3s; }
-.hm-questions.hm-questions--glass li:hover { background: rgba(255, 255, 255, .18); transform: translateY(-3px); }
+.hm-questions.hm-questions--glass li { min-height: 11.5rem; background: rgba(44, 35, 27, .8); border: 1px solid rgba(227, 190, 98, .38); color: #fff; transition: background-color .3s, transform .3s; }
+.hm-questions.hm-questions--glass li:hover { background: rgba(70, 56, 42, .88); transform: translateY(-3px); }
 .hm-questions--glass .hm-q__n { color: var(--gold-bright); }
 .hm-questions--glass p { font-size: clamp(1.15rem, 1.65vw, 1.45rem); }
 .hm-scene .hm-ask__closing { margin-top: 0; }
@@ -643,15 +643,12 @@ html[data-header="black"] .brand__logo, html[data-header="wine"] .brand__logo, h
 
 @media (prefers-reduced-motion: no-preference) {
   /* Rise into view. Keep this list the same as RISE in main.js. */
-  .js:not(.reveal-all) :is(.hm-stage__copy > *, .hm-tile, .hm-fine, .hm-head > *, .hm-rail__bar, .hm-rail > li, .hm-panel, .hm-photo, .hm-label, .hm-plate__cap > *, .hm-scene__body > .hm-h2, .hm-questions > li, .hm-ask__closing, .hm-finale__copy > *, .hm-arch, .pg-top__copy > *, .pg-top__grid > .pg-panel, .pg-top__grid > .pg-form, .pg-top__grid > .hm-actions, .pg-disc, .pg-concerns > li, .directory-tools, .pg-duo > .pg-panel, .pg-flow > .pg-fine, .pg-flow > .hm-actions, .pg-read__main > *, .pg-read__side > *, .pg-split > *, .pg-asks > li, .pg-steps > li, .pg-guides > li, .faq__item, .pg-top__more > .hm-h2, .sources__inner):not(.rv-done) { opacity: 0; translate: 0 1.75rem; }
-  .js:not(.reveal-all) :is(.hm-stage__copy > *, .hm-tile, .hm-fine, .hm-head > *, .hm-rail__bar, .hm-rail > li, .hm-panel, .hm-photo, .hm-label, .hm-plate__cap > *, .hm-scene__body > .hm-h2, .hm-questions > li, .hm-ask__closing, .hm-finale__copy > *, .hm-arch, .pg-top__copy > *, .pg-top__grid > .pg-panel, .pg-top__grid > .pg-form, .pg-top__grid > .hm-actions, .pg-disc, .pg-concerns > li, .directory-tools, .pg-duo > .pg-panel, .pg-flow > .pg-fine, .pg-flow > .hm-actions, .pg-read__main > *, .pg-read__side > *, .pg-split > *, .pg-asks > li, .pg-steps > li, .pg-guides > li, .faq__item, .pg-top__more > .hm-h2, .sources__inner).is-in:not(.rv-done) { opacity: 1; translate: none; transition: opacity .7s ease var(--d, 0ms), translate .9s cubic-bezier(.2, .7, .2, 1) var(--d, 0ms); }
+  .js:not(.reveal-all) :is(.hm-fine, .hm-head > *, .hm-rail__bar, .hm-rail > li, .hm-panel, .hm-photo, .hm-label, .hm-plate__cap > *, .hm-scene__body > .hm-h2, .hm-questions > li, .hm-ask__closing, .hm-finale__copy > *, .hm-arch, .pg-top__grid > .pg-panel, .pg-top__grid > .pg-form, .pg-top__grid > .hm-actions, .pg-disc, .pg-concerns > li, .directory-tools, .pg-duo > .pg-panel, .pg-flow > .pg-fine, .pg-flow > .hm-actions, .pg-read__main > *, .pg-read__side > *, .pg-split > *, .pg-asks > li, .pg-steps > li, .pg-guides > li, .faq__item, .pg-top__more > .hm-h2, .sources__inner):not(.rv-done) { opacity: 0; translate: 0 1.75rem; }
+  .js:not(.reveal-all) :is(.hm-fine, .hm-head > *, .hm-rail__bar, .hm-rail > li, .hm-panel, .hm-photo, .hm-label, .hm-plate__cap > *, .hm-scene__body > .hm-h2, .hm-questions > li, .hm-ask__closing, .hm-finale__copy > *, .hm-arch, .pg-top__grid > .pg-panel, .pg-top__grid > .pg-form, .pg-top__grid > .hm-actions, .pg-disc, .pg-concerns > li, .directory-tools, .pg-duo > .pg-panel, .pg-flow > .pg-fine, .pg-flow > .hm-actions, .pg-read__main > *, .pg-read__side > *, .pg-split > *, .pg-asks > li, .pg-steps > li, .pg-guides > li, .faq__item, .pg-top__more > .hm-h2, .sources__inner).is-in:not(.rv-done) { opacity: 1; translate: none; transition: opacity .4s ease var(--d, 0ms), translate .55s cubic-bezier(.2, .7, .2, 1) var(--d, 0ms); }
 
-  /* Photographs drift a little inside their frames and the line of large type slides
-     sideways, in step with the page. The browser moves them itself as it scrolls (no script),
-     which keeps scrolling smooth; browsers that cannot do this show them still. */
+  /* The line of large type slides sideways in step with the page. The browser moves it
+     itself as it scrolls (no script); browsers that cannot do this show it still. */
   @supports (animation-timeline: view()) {
-    .hm-media, .hm-arch, .hm-photo { view-timeline: --frame block; }
-    [data-parallax] { animation: drift linear both; animation-timeline: --frame; }
     .hm-band { view-timeline: --band block; }
     .hm-band__row { animation: slide linear both; animation-timeline: --band; }
   }
@@ -673,7 +670,6 @@ html[data-header="black"] .brand__logo, html[data-header="wine"] .brand__logo, h
   ::view-transition-old(root) { animation: page-out .22s ease both; }
   ::view-transition-new(root) { animation: page-in .5s cubic-bezier(.2, .7, .2, 1) both; }
 }
-@keyframes drift { from { transform: translate3d(0, -5%, 0) scale(1.12); } to { transform: translate3d(0, 5%, 0) scale(1.12); } }
 @keyframes slide { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(-44vw, 0, 0); } }
 @keyframes pep-in { from { opacity: 0; translate: 0 14px; scale: .97; } }
 @keyframes page-out { to { opacity: 0; } }

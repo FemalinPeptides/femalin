@@ -102,20 +102,30 @@ const peptideCard = (p) => {
 
 /* ---------- Photographs ---------- */
 
-/** One photograph. It is cropped to fill its frame around the point set in photos.mjs,
-    and drifts a little inside the frame as the page scrolls (`move`). Pictures below the
-    first screen load only when they are about to be seen (`lazy`). */
-function photoImg(key, { cls = '', lazy = true, move = true, arch = false, decor = false } = {}) {
+/** The smaller copies of a photograph (name-800.webp, name-1280.webp), so phones and small
+    frames do not download the full-size file. `sizes` is how wide the whole picture is drawn
+    before cropping, which is wider than its frame when the frame is tall. */
+const PHOTO_SIZES = { wide: '(max-width: 980px) 130vw, max(100vw, 140vh)', arch: '(max-width: 980px) 780px, 960px', tile: '530px' };
+function photoSet(key) {
   const ph = photos[key];
-  return `<img${cls ? ` class="${cls}"` : ''} src="/assets/img/photos/${ph.file}" width="${ph.w || PHOTO_W}" height="${ph.h || PHOTO_H}" alt="${decor ? '' : esc(ph.alt)}"${
+  const full = ph.w || PHOTO_W;
+  const base = `/assets/img/photos/${ph.file}`;
+  return [...[800, 1280].filter((w) => w < full * 0.9).map((w) => `${base.replace(/\.webp$/, `-${w}.webp`)} ${w}w`), `${base} ${full}w`].join(', ');
+}
+
+/** One photograph. It is cropped to fill its frame around the point set in photos.mjs.
+    Pictures below the first screen load only when they are about to be seen (`lazy`). */
+function photoImg(key, { cls = '', lazy = true, arch = false, decor = false } = {}) {
+  const ph = photos[key];
+  return `<img${cls ? ` class="${cls}"` : ''} src="/assets/img/photos/${ph.file}" srcset="${photoSet(key)}" sizes="${arch ? PHOTO_SIZES.arch : PHOTO_SIZES.wide}" width="${ph.w || PHOTO_W}" height="${ph.h || PHOTO_H}" alt="${decor ? '' : esc(ph.alt)}"${
     lazy ? ' loading="lazy" decoding="async"' : ' fetchpriority="high"'
-  } style="--pos:${arch ? ph.arch : ph.pos}"${move ? ' data-parallax' : ''}>`;
+  } style="--pos:${arch ? ph.arch : ph.pos}">`;
 }
 
 /** The picture on the right of a large home page tile; decorative, so no alt text. */
 const tileImg = (key) => {
   const ph = photos[key];
-  return `<img class="hm-tile__img" src="/assets/img/photos/${ph.file}" width="${ph.w || PHOTO_W}" height="${ph.h || PHOTO_H}" alt="" style="--pos:${ph.pos}">`;
+  return `<img class="hm-tile__img" src="/assets/img/photos/${ph.file}" srcset="${photoSet(key)}" sizes="${PHOTO_SIZES.tile}" width="${ph.w || PHOTO_W}" height="${ph.h || PHOTO_H}" alt="" style="--pos:${ph.pos}">`;
 };
 
 /** A photograph laid edge to edge behind whatever else is in its chapter. */
@@ -351,6 +361,8 @@ export function homePage() {
   const slides = ['friendsThree', 'portraitBrunette'];
   const laterSlides = slides.slice(1).map((k) => ({
     src: `/assets/img/photos/${photos[k].file}`,
+    srcset: photoSet(k),
+    sizes: PHOTO_SIZES.wide,
     alt: photos[k].alt,
     pos: photos[k].pos,
   }));
@@ -371,7 +383,7 @@ export function homePage() {
 <section class="hm-hero" aria-labelledby="hero-h">
   <div class="hm-stage" data-slides="${esc(JSON.stringify(laterSlides))}">
     <div class="hm-media hm-stage__media">
-      <div class="hm-stage__slides" data-parallax>${photoImg(slides[0], { cls: 'hm-stage__img is-on', lazy: false, move: false })}</div>
+      <div class="hm-stage__slides">${photoImg(slides[0], { cls: 'hm-stage__img is-on', lazy: false })}</div>
     </div>
     <div class="hm-wrap hm-wrap--wide hm-stage__body">
       <div class="hm-stage__copy">
@@ -415,7 +427,7 @@ export function homePage() {
       <a class="hm-btn hm-btn--glass" href="/how-to-explore/">How to explore</a>
     </div>
   </div>
-  ${media('friendsFour', { wrap: 'hm-spot__media', move: false })}
+  ${media('friendsFour', { wrap: 'hm-spot__media' })}
   <div class="hm-rail-block hm-spot__rail">
     <div class="hm-wrap hm-rail__bar">
       <p class="hm-rail__title" id="concerns-t">Concerns you can explore</p>
@@ -441,7 +453,7 @@ export function homePage() {
     </form>
     <div class="hm-actions"><a class="hm-btn hm-btn--outline" href="${h.paths.b.href}">${esc(h.paths.b.cta)}</a></div>
   </div>
-  ${media('vialsBoxes', { wrap: 'hm-spot__media', move: false })}
+  ${media('vialsBoxes', { wrap: 'hm-spot__media' })}
   <div class="hm-rail-block hm-spot__rail">
     <div class="hm-wrap hm-rail__bar">
       <p class="hm-rail__title" id="profiles-t"><span data-count>${peptides.length}</span> profiles, A–Z</p>

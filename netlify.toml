@@ -2,3 +2,14 @@
 [build]
   command = "node build.mjs"
   publish = "dist"
+
+# Let browsers keep the font and pictures instead of checking for them again on every page.
+# A replaced picture can take up to a day to reach returning visitors.
+[[headers]]
+  for = "/assets/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+[[headers]]
+  for = "/assets/img/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
